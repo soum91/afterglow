@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-56] - 2026-11-29
+
+## Verified changes since build-55
+
+- Accept STATUS replies to Tuya 3.3 LAN queries instead of incorrectly timing out ([`5edf27c2`](https://github.com/soum91/afterglow/commit/5edf27c246e537f173524333afaea1d9a56c385e); `Shared/TuyaLocal.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-55...build-56)
+
 ## [build-55] - 2026-11-25
 
 ## Verified changes since build-52
