@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.56",
+          "buildVersion": "56",
+          "date": "2026-11-29T21:52:23Z",
+          "localizedDescription": "- Accept STATUS replies to Tuya 3.3 LAN queries instead of incorrectly timing out (5edf27c)\n- docs: require mandatory picker contract in Claude instructions [skip ci] (2a5f0e3)\n- docs: require end-to-end picker regression verification [skip ci] (35e41e0)\n- docs: record factual changes for build-55 [skip ci] (3c2e195)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-56/Afterglow-1.0.56-build-56.ipa",
+          "size": 1944113,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.55",
           "buildVersion": "55",
           "date": "2026-11-25T05:50:24Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-21/Afterglow-1.0.21-build-21.ipa",
           "size": 1569353,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.20",
-          "buildVersion": "20",
-          "date": "2026-10-27T22:00:50Z",
-          "localizedDescription": "- Afterglow: TV tile inputs, purifier/IR/Govee status and Wi-Fi firmware updates for the bridge (09f5f90)\n- Bridge: bigger app slots and observer-only Bluetooth to fit Govee (72ae819)\n- Bridge: Govee thermometer in Apple Home over Bluetooth (gateway replacement) (95da7d3)\n- Bridge: include extras before the API handlers (73ece4d)\n- Bridge 1.3: purifier, IR remotes and Sony TV in Apple Home, Wi-Fi updates (cf07204)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-20/Afterglow-1.0.20-build-20.ipa",
-          "size": 1566527,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.55",
-      "versionDate": "2026-11-25T05:50:24Z",
-      "versionDescription": "- Migrate existing lighting switches into persisted Siri group, preserve explicit exclusions (324130d)\n- Persist manually added lighting switch classification in Siri-visible light records (5c98bc1)\n- Fix Siri HomeKit relay classification and explain cloud-only Matter path (c456555)\n- docs: record factual changes for build-52 [skip ci] (562c4f1)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-55/Afterglow-1.0.55-build-55.ipa",
-      "size": 1943988,
+      "version": "1.0.56",
+      "versionDate": "2026-11-29T21:52:23Z",
+      "versionDescription": "- Accept STATUS replies to Tuya 3.3 LAN queries instead of incorrectly timing out (5edf27c)\n- docs: require mandatory picker contract in Claude instructions [skip ci] (2a5f0e3)\n- docs: require end-to-end picker regression verification [skip ci] (35e41e0)\n- docs: record factual changes for build-55 [skip ci] (3c2e195)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-56/Afterglow-1.0.56-build-56.ipa",
+      "size": 1944113,
       "appPermissions": {}
     }
   ],
