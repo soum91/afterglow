@@ -301,7 +301,9 @@ actor LocalLink {
             return try await waitDPS([TuyaCmd.controlNew, TuyaCmd.dpQuery, TuyaCmd.status], timeout: replyTimeout)
         }
         try await send(TuyaCmd.dpQuery, json: ["gwId": devId, "devId": devId, "uid": devId, "t": t])
-        let frame = try await wait([TuyaCmd.dpQuery], timeout: replyTimeout)
+        // Tuya 3.3 often answers DP_QUERY with STATUS (0x08), not
+        // DP_QUERY (0x0A). Ignoring it causes false LAN-test failures.
+        let frame = try await wait([TuyaCmd.dpQuery, TuyaCmd.status], timeout: replyTimeout)
         if frame.text.contains("data unvalid") {
             device22 = true
             return try await query()
