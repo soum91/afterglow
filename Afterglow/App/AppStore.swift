@@ -85,13 +85,33 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set(all.map(\.id), forKey: knownKey)
             var list = LightStore.load()
             var newOnes: [Light] = []
+            // Re-pairing after a Wi-Fi password change can rotate the local
+            // Tuya AES key. The home-list response sometimes omits that key;
+            // fetch authenticated device detail in one batch before reusing an
+            // old key, without making control commands go through the cloud.
+            var detailKeys: [String: String] = [:]
+            if let details = try? await client.devices(ids: found.map { $0.id }) {
+                for detail in details {
+                    if let key = detail.localKey, key.utf8.count == 16 {
+                        detailKeys[detail.id] = key
+                    }
+                }
+            }
+            var changedPairings: [String] = []
             for info in found {
+                var updatedInfo = info
+                if let fresh = detailKeys[info.id] {
+                    updatedInfo.localKey = fresh
+                }
                 if let i = list.firstIndex(where: { $0.id == info.id }) {
-                    let key = list[i].info.localKey
-                    list[i].info = info
-                    if info.localKey == nil { list[i].info.localKey = key }
+                    let oldKey = list[i].info.localKey
+                    if let incoming = updatedInfo.localKey, incoming != oldKey {
+                        changedPairings.append(info.id)
+                    }
+                    list[i].info = updatedInfo
+                    if updatedInfo.localKey == nil { list[i].info.localKey = oldKey }
                 } else {
-                    newOnes.append(Light(info: info, order: list.count + newOnes.count))
+                    newOnes.append(Light(info: updatedInfo, order: list.count + newOnes.count))
                 }
             }
             // Specs and data point maps for anything we haven't described yet.
@@ -131,6 +151,9 @@ final class AppStore: ObservableObject {
             // Lights removed from Smart Life go away here too.
             list.removeAll { l in !found.contains { $0.id == l.id } }
             LightStore.save(list)
+            for id in changedPairings {
+                await LightControl.shared.invalidatePairing(id)
+            }
             lights = LightStore.load()
             Lights.reloadWidgets()
             AfterglowShortcuts.updateAppShortcutParameters()
