@@ -268,6 +268,15 @@ actor LightControl {
         for id in Array(links.keys) { await drop(id) }
     }
 
+    func invalidatePairing(_ id: String) async {
+        // An explicit cloud-authorized key rotation invalidates the cached
+        // session, DP mapping and 8-second cooldown. Next tap handshakes with
+        // the new key; do not attempt a stale encrypted control command.
+        await drop(id)
+        verifiedLANMap[id] = nil
+        localCooldown[id] = nil
+    }
+
     private func forget(_ id: String) {
         links[id] = nil
         closers[id]?.cancel()
