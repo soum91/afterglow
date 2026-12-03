@@ -1,5 +1,6 @@
 #if canImport(SwiftUI)
 import SwiftUI
+import UIKit
 
 /// A real controller surface to replace placeholder color/temperature controls.
 /// Wire send and read to the EXISTING authenticated Tuya LAN session.
@@ -11,6 +12,7 @@ public struct LightControlStudio: View {
     public let schema: LightingSchema
     public let scenes: [ScenePreset]
     public let stateFolder: URL
+    public let initialTab: LightingTab?
     public let send: ([String: LightDP]) async throws -> Void
     public let read: () async throws -> [String: LightDP]
 
@@ -19,15 +21,17 @@ public struct LightControlStudio: View {
     @State private var selectedScene: ScenePreset?
     @State private var selectedSceneUnit = 0
     @State private var sending = false
+    @State private var queuedCommand: [String: LightDP]?
     @State private var status = ""
     private let gold = Color(red: 1.0, green: 0.73, blue: 0.29)
 
     public init(deviceID: String, title: String, schema: LightingSchema,
-                scenes: [ScenePreset], stateFolder: URL,
+                scenes: [ScenePreset], stateFolder: URL, initialTab: LightingTab? = nil,
                 send: @escaping ([String: LightDP]) async throws -> Void,
                 read: @escaping () async throws -> [String: LightDP]) {
         self.deviceID = deviceID; self.title = title
         self.schema = schema; self.scenes = scenes; self.stateFolder = stateFolder
+        self.initialTab = initialTab
         self.send = send; self.read = read
     }
 
@@ -96,9 +100,9 @@ public struct LightControlStudio: View {
                            startPoint: .leading, endPoint: .trailing)
                 .frame(height: 22).clipShape(Capsule())
             Slider(value: Binding(get: { Double(editor.whiteKelvin) },
-                                  set: { editor.whiteKelvin = Int($0); persist() }),
+                                  set: { editor.whiteKelvin = Int($0) }),
                    in: Double(schema.minKelvin)...Double(schema.maxKelvin), step: 50) { editing in
-                if !editing { commitWhite() }
+                if !editing { commitWhite(temperatureOnly: true) }
             }
             .tint(gold)
             HStack(spacing: 7) {
@@ -108,7 +112,7 @@ public struct LightControlStudio: View {
                 presetTemperature("Daylight", min(schema.maxKelvin, max(schema.minKelvin, 6500)))
             }
             labeledSlider("Brightness", value: $editor.whiteBrightness) {
-                commitWhite()
+                commitWhite(brightnessOnly: true)
             }
         }
         .padding(16)
@@ -118,7 +122,7 @@ public struct LightControlStudio: View {
     private func presetTemperature(_ name: String, _ kelvin: Int) -> some View {
         Button {
             editor.whiteKelvin = kelvin
-            commitWhite()
+            commitWhite(temperatureOnly: true)
         } label: {
             VStack(spacing: 5) {
                 Circle().fill(Color(red: kelvin < 3500 ? 1 : 0.86,
@@ -132,8 +136,19 @@ public struct LightControlStudio: View {
         .buttonStyle(.plain)
     }
 
-    private func commitWhite() {
+    private func commitWhite(temperatureOnly: Bool = false, brightnessOnly: Bool = false) {
         persist()
+        // Only send the edited DP while a verified light is already in white.
+        if editor.confirmed.mode == .white && editor.confirmed.power == true {
+            if temperatureOnly {
+                submit([schema.temperatureCode: .int(schema.temperatureDP(for: editor.whiteKelvin))])
+                return
+            }
+            if brightnessOnly {
+                submit([schema.brightnessCode: .int(schema.brightnessRange.map(editor.whiteBrightness))])
+                return
+            }
+        }
         submit(LightingCodec.white(kelvin: editor.whiteKelvin,
                                    brightness: editor.whiteBrightness, schema: schema))
     }
@@ -143,17 +158,17 @@ public struct LightControlStudio: View {
             Label("HUE & SATURATION", systemImage: "paintpalette")
                 .font(.caption.bold()).foregroundStyle(gold)
             HSBColorWheel(hue: Binding(get: { Double(editor.color.hue) },
-                                           set: { editor.color.hue = Int($0); persist() }),
+                                           set: { editor.color.hue = Int($0) }),
                           saturation: Binding(get: { editor.color.saturation },
-                                              set: { editor.color.saturation = $0; persist() }),
+                                              set: { editor.color.saturation = $0 }),
                           onEnded: { commitColor() })
                 .frame(height: 248)
             labeledSlider("Saturation", value: Binding(get: { editor.color.saturation },
-                                                       set: { editor.color.saturation = $0; persist() })) {
+                                                       set: { editor.color.saturation = $0 })) {
                 commitColor()
             }
             labeledSlider("Color brightness", value: Binding(get: { editor.color.brightness },
-                                                             set: { editor.color.brightness = $0; persist() })) {
+                                                             set: { editor.color.brightness = $0 })) {
                 commitColor()
             }
         }
@@ -163,8 +178,14 @@ public struct LightControlStudio: View {
 
     private func commitColor() {
         persist()
-        do { submit(try LightingCodec.color(editor.color, schema: schema)) }
-        catch { status = error.localizedDescription }
+        do {
+            var cmd = try LightingCodec.color(editor.color, schema: schema)
+            if editor.confirmed.mode == .colour && editor.confirmed.power == true {
+                cmd.removeValue(forKey: schema.powerCode)
+                cmd.removeValue(forKey: schema.modeCode)
+            }
+            submit(cmd)
+        } catch { status = error.localizedDescription }
     }
 
     private var sceneEditor: some View {
@@ -397,36 +418,58 @@ public struct LightControlStudio: View {
         } catch {
             status = "LAN status unavailable: \(error.localizedDescription)"
         }
+        if let initialTab {
+            editor.tab = initialTab
+            persist()
+        }
     }
 
     private func submit(_ command: [String: LightDP]) {
-        guard !sending else { return }
-        sending = true
+        // Last gesture wins: do not discard changes while Tuya is responding.
+        queuedCommand = command
         editor.hasUnconfirmedChanges = true
         editor.lastError = nil
-        status = "Sending directly over local Wi-Fi…"
         persist()
-        Task {
-            defer { sending = false; persist() }
+        if !sending {
+            sending = true
+            Task { await drainCommands() }
+        }
+    }
+
+    private func drainCommands() async {
+        defer { sending = false; persist() }
+        while let command = queuedCommand {
+            queuedCommand = nil
+            status = "Sending directly over local Wi-Fi…"
             do {
                 try await send(command)
-                for attempt in 0..<3 {
-                    if attempt > 0 {
-                        try? await Task.sleep(for: .milliseconds(250 * attempt))
-                    }
+                if queuedCommand != nil { continue }
+                // One immediate read, one short retry. Avoid 3 full TCP polls.
+                for attempt in 0..<2 {
+                    if attempt > 0 { try? await Task.sleep(for: .milliseconds(230)) }
+                    if queuedCommand != nil { break }
                     guard let dp = try? await read() else { continue }
                     if editor.confirmRequestedState(expected: command, readings: dp, schema: schema) {
                         status = "Confirmed by device"
-                        return
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        break
                     }
                 }
-                status = "Sent over LAN, but the device hasn't confirmed the new state."
+                if queuedCommand == nil && editor.hasUnconfirmedChanges {
+                    status = "Sent over LAN, but the device hasn't confirmed the new state."
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                }
             } catch {
-                editor.lastError = error.localizedDescription
-                status = "Local control failed: \(error.localizedDescription). No cloud request sent."
+                if queuedCommand == nil {
+                    editor.lastError = error.localizedDescription
+                    status = "Local control failed: \(error.localizedDescription). No cloud request sent."
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                }
             }
+            persist()
         }
     }
+
 }
 
 /// Picker appearance is intentionally independent of the Smart Life UI.

@@ -77,6 +77,21 @@ public struct LightingEditorState: Codable, Equatable, Sendable {
                     guard abs(ac.hue-bc.hue) <= 1,
                           abs(ac.saturation-bc.saturation) < 0.003,
                           abs(ac.brightness-bc.brightness) < 0.003 else { return false }
+                } else if key == schema.sceneCode,
+                          let a = actual.string, let b = requested.string {
+                    // Tuya can reorder JSON object keys when reporting a
+                    // scene. Compare structure, not byte-for-byte text.
+                    guard let lhs = a.data(using: .utf8), let rhs = b.data(using: .utf8),
+                          let left = try? JSONSerialization.jsonObject(with: lhs),
+                          let right = try? JSONSerialization.jsonObject(with: rhs),
+                          (left as? NSDictionary)?.isEqual(right) == true else {
+                        return false
+                    }
+                } else if key == schema.modeCode,
+                          let mode = actual.string, let wanted = requested.string,
+                          Set(["colour", "color"]).contains(mode),
+                          Set(["colour", "color"]).contains(wanted) {
+                    continue
                 } else if actual != requested { return false }
             }
         }

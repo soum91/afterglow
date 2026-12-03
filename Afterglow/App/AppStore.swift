@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @MainActor
@@ -84,13 +85,33 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set(all.map(\.id), forKey: knownKey)
             var list = LightStore.load()
             var newOnes: [Light] = []
+            // Re-pairing after a Wi-Fi password change can rotate the local
+            // Tuya AES key. The home-list response sometimes omits that key;
+            // fetch authenticated device detail in one batch before reusing an
+            // old key, without making control commands go through the cloud.
+            var detailKeys: [String: String] = [:]
+            if let details = try? await client.devices(ids: found.map { $0.id }) {
+                for detail in details {
+                    if let key = detail.localKey, key.utf8.count == 16 {
+                        detailKeys[detail.id] = key
+                    }
+                }
+            }
+            var changedPairings: [String] = []
             for info in found {
+                var updatedInfo = info
+                if let fresh = detailKeys[info.id] {
+                    updatedInfo.localKey = fresh
+                }
                 if let i = list.firstIndex(where: { $0.id == info.id }) {
-                    let key = list[i].info.localKey
-                    list[i].info = info
-                    if info.localKey == nil { list[i].info.localKey = key }
+                    let oldKey = list[i].info.localKey
+                    if let incoming = updatedInfo.localKey, incoming != oldKey {
+                        changedPairings.append(info.id)
+                    }
+                    list[i].info = updatedInfo
+                    if updatedInfo.localKey == nil { list[i].info.localKey = oldKey }
                 } else {
-                    newOnes.append(Light(info: info, order: list.count + newOnes.count))
+                    newOnes.append(Light(info: updatedInfo, order: list.count + newOnes.count))
                 }
             }
             // Specs and data point maps for anything we haven't described yet.
@@ -130,6 +151,9 @@ final class AppStore: ObservableObject {
             // Lights removed from Smart Life go away here too.
             list.removeAll { l in !found.contains { $0.id == l.id } }
             LightStore.save(list)
+            for id in changedPairings {
+                await LightControl.shared.invalidatePairing(id)
+            }
             lights = LightStore.load()
             Lights.reloadWidgets()
             AfterglowShortcuts.updateAppShortcutParameters()
@@ -332,7 +356,23 @@ final class AppStore: ObservableObject {
             do {
                 let route = try await LightControl.shared.apply(target, to: light)
                 routes[id] = route
+                // Success haptics require an actual physical status readback.
+                // A cloud request accepted by the API is not proof the light
+                // switched, so give a neutral warning signal instead.
+                if pending[id] == nil {
+                    if route == .local, let power = light.powerCode,
+                       let result = await LightControl.shared.localStatus(light, explicit: true),
+                       let observed = result[power]?.boolValue {
+                        UINotificationFeedbackGenerator().notificationOccurred(
+                            observed == target.on ? .success : .error)
+                    } else {
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    }
+                }
             } catch {
+                if pending[id] == nil {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                }
                 show("\(light.name): \(error.localizedDescription)")
                 if let fresh = LightStore.load().first(where: { $0.id == id }), let i = lights.firstIndex(where: { $0.id == id }) {
                     lights[i] = fresh
@@ -364,8 +404,10 @@ final class AppStore: ObservableObject {
                 let failed = try await Lights.set(nil, on: on)
                 lights = mergedWithStore()
                 if !failed.isEmpty {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
                     show("Could not switch: \(failed.joined(separator: ", ")). Check Tuya Smart authorization and Wi-Fi.")
                 } else {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
                     show("Sent \(on ? "on" : "off") to \(Lights.groupedLights().filter { $0.powerCode != nil }.count) lights. Other devices were left unchanged.")
                 }
                 if on { Donate.lightsOn() } else { Donate.lightsOff() }

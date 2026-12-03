@@ -131,6 +131,13 @@ struct Light: Codable, Identifiable, Hashable {
         let lo = s.min ?? 0, hi = s.max ?? (isV1 ? 255 : 1000)
         return lo < hi ? lo...hi : (isV1 ? 0...255 : 0...1000)
     }
+    var saturationMax: Double {
+        if let c = colourCode, let raw = status[c]?.stringValue,
+           let data = raw.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let value = obj["s"] as? NSNumber, value.intValue > 1000 { return 10000 }
+        return isV1 ? 255 : 1000
+    }
     var svMax: Double {
         if let c = colourCode, let raw = status[c]?.stringValue,
            let data = raw.data(using: .utf8),
@@ -157,15 +164,15 @@ struct Light: Codable, Identifiable, Hashable {
     /// Colour as 0...360 / 0...1 / 0...1.
     var colour: HSV? {
         guard let c = colourCode, let raw = status[c]?.stringValue else { return nil }
-        return Self.parseColour(raw, svMax: svMax)
+        return Self.parseColour(raw, svMax: svMax, saturationMax: saturationMax)
     }
 
-    static func parseColour(_ raw: String, svMax: Double) -> HSV? {
+    static func parseColour(_ raw: String, svMax: Double, saturationMax: Double? = nil) -> HSV? {
         if let data = raw.data(using: .utf8),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             func n(_ k: String) -> Double? { (obj[k] as? NSNumber)?.doubleValue ?? Double("\(obj[k] ?? "")") }
             guard let h = n("h"), let s = n("s"), let v = n("v") else { return nil }
-            return HSV(h: h, s: min(1, s / svMax), v: min(1, v / svMax))
+            return HSV(h: h, s: min(1, s / (saturationMax ?? svMax)), v: min(1, v / svMax))
         }
         return nil
     }
@@ -293,7 +300,7 @@ extension Light {
 
     func colourJSON(h: Double, s: Double, v: Double) -> String {
         let hi = Int(h.rounded()) % 361
-        let si = Int((s * svMax).rounded()), vi = Int((max(0.01, v) * svMax).rounded())
+        let si = Int((s * saturationMax).rounded()), vi = Int((max(0.01, v) * svMax).rounded())
         return "{\"h\":\(hi),\"s\":\(si),\"v\":\(max(isV1 ? 1 : 10, vi))}"
     }
 }
@@ -303,26 +310,47 @@ extension Light {
 extension Light {
     /// Standard light layouts, used when Tuya didn't give us the mapping.
     static let v2Map = ["20": "switch_led", "21": "work_mode", "22": "bright_value_v2", "23": "temp_value_v2", "24": "colour_data_v2", "25": "scene_data_v2", "26": "countdown_1"]
-    static let v1Map = ["1": "switch_led", "2": "work_mode", "3": "bright_value", "4": "temp_value", "5": "colour_data"]
+    static let v1Map = ["1": "switch_led", "2": "work_mode", "3": "bright_value", "4": "temp_value", "5": "colour_data", "6": "scene_data"]
+    // Several Tuya 3.3 devices use numeric DPs 20–25 but *legacy* cloud
+    // names (bright_value, colour_data, scene_data). Name suffixes cannot
+    // identify their numeric DP layout. The actual LAN response must.
+    static let v2LegacyMap = ["20": "switch_led", "21": "work_mode", "22": "bright_value", "23": "temp_value", "24": "colour_data", "25": "scene_data", "26": "countdown"]
+    static let v1AlternateMap = ["1": "switch_led", "2": "work_mode", "3": "bright_value", "4": "temp_value", "5": "colour_data", "6": "scene_data"]
 
     func codeMap(seen: [String: JSONValue]? = nil) -> [String: String] {
+        let keys = Set(seen?.keys.map { $0 } ?? [])
+        if !keys.isEmpty {
+            // Prefer authenticated device data to stale cloud-supplied DP
+            // mappings, including mappings retained across Wi-Fi re-pairing.
+            if keys.contains("20") || keys.contains("21") || keys.contains("24") {
+                let map = brightCode?.hasSuffix("_v2") == true || colourCode?.hasSuffix("_v2") == true
+                    ? Self.v2Map : Self.v2LegacyMap
+                return map
+            }
+            if keys.contains("1") || keys.contains("2") || keys.contains("5") {
+                return Self.v1Map
+            }
+            if !dpMap.isEmpty { return dpMap.filter { keys.contains($0.key) } }
+        }
         if !dpMap.isEmpty { return dpMap }
-        let keys = Set(seen?.keys.map { $0 } ?? Array(status.keys))
-        if keys.contains("20") || brightCode == "bright_value_v2" { return Self.v2Map }
-        return Self.v1Map
+        return brightCode?.hasSuffix("_v2") == true || colourCode?.hasSuffix("_v2") == true
+            ? Self.v2Map : Self.v1Map
     }
 
-    func dpID(for code: String) -> String? {
-        codeMap().first { $0.value == code }?.key
+    func dpID(for code: String, seen: [String: JSONValue]? = nil) -> String? {
+        codeMap(seen: seen).first { $0.value == code }?.key
     }
 
-    /// Cloud-format command values -> local dps.
-    func localDPS(_ cmds: [(String, JSONValue)]) -> [String: JSONValue]? {
+    /// Cloud-format command values -> authenticated numeric LAN data points.
+    /// When available, resolve these against the *live* numeric DP response.
+    func localDPS(_ cmds: [(String, JSONValue)], seen: [String: JSONValue]? = nil) -> [String: JSONValue]? {
         var out: [String: JSONValue] = [:]
         for (code, value) in cmds {
-            guard let dp = dpID(for: code) else { return nil }
-            if code.hasPrefix("colour_data"), let raw = value.stringValue, let hsv = Self.parseColour(raw, svMax: svMax) {
-                out[dp] = .string(isV1 ? Self.hexV1(hsv) : Self.hexV2(hsv))
+            guard let dp = dpID(for: code, seen: seen) else { return nil }
+            if code.hasPrefix("colour_data"), let raw = value.stringValue,
+               let hsv = Self.parseColour(raw, svMax: svMax, saturationMax: saturationMax) {
+                out[dp] = .string(isV1 ? Self.hexV1(hsv) :
+                    Self.hexV2(hsv, saturationScale: saturationMax, valueScale: svMax))
             } else {
                 out[dp] = value
             }
@@ -336,7 +364,8 @@ extension Light {
         var out: [String: JSONValue] = [:]
         for (dp, value) in dps {
             guard let code = map[dp] else { continue }
-            if code.hasPrefix("colour_data"), let hex = value.stringValue, let hsv = Self.parseHex(hex, v1: isV1) {
+            if code.hasPrefix("colour_data"), let hex = value.stringValue,
+               let hsv = Self.parseHex(hex, v1: isV1, saturationScale: saturationMax, valueScale: svMax) {
                 out[code] = .string(colourJSON(h: hsv.h, s: hsv.s, v: hsv.v))
             } else {
                 out[code] = value
@@ -346,8 +375,9 @@ extension Light {
     }
 
     /// v2: HHHHSSSSVVVV, s and v 0...1000.
-    static func hexV2(_ c: HSV) -> String {
-        String(format: "%04x%04x%04x", Int(c.h.rounded()) % 361, Int((c.s * 1000).rounded()), Int((c.v * 1000).rounded()))
+    static func hexV2(_ c: HSV, saturationScale: Double = 1000, valueScale: Double = 1000) -> String {
+        String(format: "%04x%04x%04x", Int(c.h.rounded()) % 361,
+               Int((c.s * saturationScale).rounded()), Int((c.v * valueScale).rounded()))
     }
 
     /// v1: RRGGBB0HHHSSVV, s and v 0...255.
@@ -356,20 +386,20 @@ extension Light {
         return String(format: "%02x%02x%02x%04x%02x%02x", r, g, b, Int(c.h.rounded()) % 361, Int((c.s * 255).rounded()), Int((c.v * 255).rounded()))
     }
 
-    static func parseHex(_ hex: String, v1: Bool) -> HSV? {
+    static func parseHex(_ hex: String, v1: Bool, saturationScale: Double = 1000, valueScale: Double = 1000) -> HSV? {
         let chars = Array(hex)
         func n(_ a: Int, _ len: Int) -> Double? {
             guard a + len <= chars.count else { return nil }
             return Int(String(chars[a..<(a + len)]), radix: 16).map(Double.init)
         }
         if chars.count == 12 && !v1, let h = n(0, 4), let s = n(4, 4), let v = n(8, 4) {
-            return HSV(h: h, s: min(1, s / 1000), v: min(1, v / 1000))
+            return HSV(h: h, s: min(1, s / saturationScale), v: min(1, v / valueScale))
         }
         if chars.count == 14, let h = n(6, 4), let s = n(10, 2), let v = n(12, 2) {
             return HSV(h: h, s: s / 255, v: v / 255)
         }
         if chars.count == 12, let h = n(0, 4), let s = n(4, 4), let v = n(8, 4) {
-            return HSV(h: h, s: min(1, s / 1000), v: min(1, v / 1000))
+            return HSV(h: h, s: min(1, s / saturationScale), v: min(1, v / valueScale))
         }
         return nil
     }
