@@ -1,0 +1,26 @@
+name: Lighting fixes CI
+on:
+  push:
+    branches: [fix/lighting-lan-tiles-haptics-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Generate
+        run: xcodegen generate
+      - name: Compile iOS app and widget
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Afterglow.xcodeproj -scheme Afterglow -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee compile.log | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)'
+      - name: Compiler diagnostics
+        if: failure()
+        run: grep -n -C 4 'error:' compile.log | tail -n 180 || true
