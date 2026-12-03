@@ -123,7 +123,7 @@ struct HomeView: View {
     }
 
     private func bigButton(_ title: String, _ icon: String, active: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: { action(); UIImpactFeedbackGenerator(style: .medium).impactOccurred() }) {
+        Button(action: action) {
             Label(title, systemImage: icon)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
