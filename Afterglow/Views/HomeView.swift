@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @State private var detail: String?
+    @State private var detailTab: LightingTab?
     @State private var showSettings = false
     @State private var editing: LightScene?
     @State private var editingLayout = false
@@ -46,8 +47,11 @@ struct HomeView: View {
             }
             .animation(.spring(duration: 0.3), value: store.toast)
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: Binding(get: { detail.map(IDBox.init) }, set: { detail = $0?.id })) { box in
-                LightDetailView(lightID: box.id)
+            .sheet(item: Binding(get: { detail.map(IDBox.init) }, set: {
+                detail = $0?.id
+                if $0 == nil { detailTab = nil }
+            })) { box in
+                LightDetailView(lightID: box.id, initialTab: detailTab)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
@@ -182,10 +186,13 @@ struct HomeView: View {
                              toggle: {
                                  if !editingLayout {
                                      store.toggle(l)
-                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                  }
+                             }, setPower: { on in
+                                 if !editingLayout { store.set(l, LightState(on: on)) }
                              }, open: {
-                                 if !editingLayout { detail = l.id }
+                                 if !editingLayout { detailTab = nil; detail = l.id }
+                             }, openMode: { tab in
+                                 if !editingLayout { detailTab = tab; detail = l.id }
                              }, tileHeight: l.resolvedCardSize.height)
         if editingLayout {
             tile
@@ -242,55 +249,92 @@ struct LightTile: View {
     let light: Light
     let route: Route?
     let toggle: () -> Void
+    let setPower: (Bool) -> Void
     let open: () -> Void
+    let openMode: (LightingTab) -> Void
     var tileHeight: CGFloat = 132
 
     var body: some View {
         let on = light.isOn
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Reserve separate hit targets for the power and settings icons.
+                Color.clear.frame(height: 40)
+                Spacer(minLength: 14)
+                Text(light.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(2)
+                HStack(spacing: 5) {
+                    Text(!light.online ? "Offline" :
+                         on ? (light.canDim ? "\(light.percent)%" : "On") : "Off")
+                    if let route {
+                        Image(systemName: route == .local ? "wifi" : "cloud")
+                            .font(.system(size: 10, weight: .bold))
+                            .opacity(0.6)
+                    }
+                }
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .frame(height: tileHeight)
+            .background {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(on ? light.tint.opacity(0.10 + 0.22 * light.brightness) : Theme.card)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(on ? light.tint.opacity(0.35) : Theme.stroke))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(light.name), \(on ? "on" : "off"), open controls")
+        .contextMenu {
+            Button("White controls", systemImage: "sun.max") { openMode(.white) }
+            if light.canColour {
+                Button("Color controls", systemImage: "paintpalette") { openMode(.color) }
+                Button("Scene modes", systemImage: "sparkles") { openMode(.scenes) }
+            }
+            Divider()
+            Button("Turn on", systemImage: "lightbulb.fill") { setPower(true) }
+                .disabled(on || !light.online)
+            Button("Turn off", systemImage: "lightbulb.slash") { setPower(false) }
+                .disabled(!on || !light.online)
+        }
+        .overlay(alignment: .topLeading) {
+            Button(action: toggle) {
                 ZStack {
-                    Circle().fill(on ? light.tint : Color.white.opacity(0.1)).frame(width: 40, height: 40)
+                    Circle().fill(on ? light.tint : Color.white.opacity(0.1))
+                        .frame(width: 42, height: 42)
                     Image(systemName: light.iconName)
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(on ? Color.black.opacity(0.75) : .white.opacity(0.7))
                 }
                 .shadow(color: on ? light.tint.opacity(0.6) : .clear, radius: 10)
-                Spacer()
-                Button(action: open) {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(width: 30, height: 30)
-                        .background(Color.white.opacity(0.08), in: Circle())
-                }
-                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: 48, height: 48)
             }
-            Spacer(minLength: 14)
-            Text(light.name)
-                .font(.system(size: 15, weight: .semibold))
-                .lineLimit(2)
-            HStack(spacing: 5) {
-                Text(!light.online ? "Offline" : on ? (light.canDim ? "\(light.percent)%" : "On") : "Off")
-                if let route {
-                    Image(systemName: route == .local ? "wifi" : "cloud")
-                        .font(.system(size: 10, weight: .bold))
-                        .opacity(0.6)
-                }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(light.isOn ? "Turn off" : "Turn on") \(light.name)")
+            .contextMenu {
+                Button("Turn on", systemImage: "lightbulb.fill") { setPower(true) }
+                    .disabled(on || !light.online)
+                Button("Turn off", systemImage: "lightbulb.slash") { setPower(false) }
+                    .disabled(!on || !light.online)
             }
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.secondary)
+            .padding(11)
         }
-        .padding(14)
-        .frame(height: tileHeight)
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(on ? light.tint.opacity(0.10 + 0.22 * light.brightness) : Theme.card)
+        .overlay(alignment: .topTrailing) {
+            Button(action: open) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 13, weight: .bold))
+                    .frame(width: 36, height: 36)
+                    .background(Color.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.white.opacity(0.8))
+            .accessibilityLabel("Open \(light.name) settings")
+            .padding(15)
         }
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(on ? light.tint.opacity(0.35) : Theme.stroke))
         .opacity(light.online ? 1 : 0.55)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .onTapGesture(perform: toggle)
-        .onLongPressGesture(minimumDuration: 0.35, perform: open)
         .animation(.easeInOut(duration: 0.2), value: on)
     }
 }
