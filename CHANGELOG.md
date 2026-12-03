@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] - 2026-12-03
+
+- Correct direct Tuya 3.3 RGB and scene commands when legacy cloud codes use physical LAN data points 20–25; derive mapping from authenticated device status rather than assuming DP 1–6.
+- Preserve different Tuya HSV saturation and brightness scales, including vendor brightness values up to 10000.
+- Serialize direct Wi-Fi control with status polling; cache verified DP maps for faster sliders and retry explicit controls after transient cooldowns without quietly using the cloud.
+- Queue the latest color or temperature edit instead of discarding rapid slider changes; avoid redundant power/mode writes and limit readback retries.
+- Re-fetch rotated Tuya local keys when a light is re-paired and invalidate the old encrypted LAN session.
+- Make the light icon a dedicated power switch, the rest of its Home tile an editor shortcut, and long-press a White/Color/Scenes and explicit power menu.
+- Trigger success haptics only after physical LAN state confirmation; use warning/error feedback when command delivery is merely accepted or fails.
+- Compare vendor scene readback as structured JSON, preserving scene edits and original device fields.
+
 ## [build-56] - 2026-11-29
 
 ## Verified changes since build-55
