@@ -71,7 +71,7 @@ enum LightingDeviceBridge {
         guard let light = LightStore.load().first(where: { $0.id == lightID }) else {
             throw LocalError("Light no longer exists.")
         }
-        guard let values = await LightControl.shared.localStatus(light) else {
+        guard let values = await LightControl.shared.localStatus(light, explicit: true) else {
             throw LocalError("The bulb did not respond to a direct Tuya LAN status query.")
         }
         var out: [String: LightDP] = [:]
