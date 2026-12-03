@@ -105,9 +105,18 @@ struct Light: Codable, Identifiable, Hashable {
 
     /// Older (v1) firmware: brightness 25...255 and colour s/v 0...255.
     var isV1: Bool {
-        if let b = brightCode { return !b.hasSuffix("_v2") && (spec(b)?.max ?? 1000) <= 255 }
-        if let c = colourCode { return c == "colour_data" }
-        return false
+        // Some Tuya 3.3 bulbs use the old cloud code names but the newer
+        // 1000/10000 color ranges. Names alone are not protocol versions.
+        if let b = brightCode, let limit = spec(b)?.max {
+            return !b.hasSuffix("_v2") && limit <= 255
+        }
+        if let c = colourCode, let raw = status[c]?.stringValue,
+           let data = raw.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let value = obj["v"] as? NSNumber, value.intValue > 255 {
+            return false
+        }
+        return colourCode == "colour_data"
     }
 
     // MARK: Ranges
@@ -122,7 +131,15 @@ struct Light: Codable, Identifiable, Hashable {
         let lo = s.min ?? 0, hi = s.max ?? (isV1 ? 255 : 1000)
         return lo < hi ? lo...hi : (isV1 ? 0...255 : 0...1000)
     }
-    var svMax: Double { isV1 ? 255 : 1000 }
+    var svMax: Double {
+        if let c = colourCode, let raw = status[c]?.stringValue,
+           let data = raw.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let value = obj["v"] as? NSNumber, value.intValue > 1000 {
+            return 10000
+        }
+        return isV1 ? 255 : 1000
+    }
 
     // MARK: State
 
@@ -305,7 +322,7 @@ extension Light {
         for (code, value) in cmds {
             guard let dp = dpID(for: code) else { return nil }
             if code.hasPrefix("colour_data"), let raw = value.stringValue, let hsv = Self.parseColour(raw, svMax: svMax) {
-                out[dp] = .string(isV1 || code == "colour_data" ? Self.hexV1(hsv) : Self.hexV2(hsv))
+                out[dp] = .string(isV1 ? Self.hexV1(hsv) : Self.hexV2(hsv))
             } else {
                 out[dp] = value
             }
@@ -319,7 +336,7 @@ extension Light {
         var out: [String: JSONValue] = [:]
         for (dp, value) in dps {
             guard let code = map[dp] else { continue }
-            if code.hasPrefix("colour_data"), let hex = value.stringValue, let hsv = Self.parseHex(hex, v1: code == "colour_data" || isV1) {
+            if code.hasPrefix("colour_data"), let hex = value.stringValue, let hsv = Self.parseHex(hex, v1: isV1) {
                 out[code] = .string(colourJSON(h: hsv.h, s: hsv.s, v: hsv.v))
             } else {
                 out[code] = value
