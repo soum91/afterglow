@@ -164,15 +164,15 @@ struct Light: Codable, Identifiable, Hashable {
     /// Colour as 0...360 / 0...1 / 0...1.
     var colour: HSV? {
         guard let c = colourCode, let raw = status[c]?.stringValue else { return nil }
-        return Self.parseColour(raw, svMax: svMax)
+        return Self.parseColour(raw, svMax: svMax, saturationMax: saturationMax)
     }
 
-    static func parseColour(_ raw: String, svMax: Double) -> HSV? {
+    static func parseColour(_ raw: String, svMax: Double, saturationMax: Double? = nil) -> HSV? {
         if let data = raw.data(using: .utf8),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             func n(_ k: String) -> Double? { (obj[k] as? NSNumber)?.doubleValue ?? Double("\(obj[k] ?? "")") }
             guard let h = n("h"), let s = n("s"), let v = n("v") else { return nil }
-            return HSV(h: h, s: min(1, s / svMax), v: min(1, v / svMax))
+            return HSV(h: h, s: min(1, s / (saturationMax ?? svMax)), v: min(1, v / svMax))
         }
         return nil
     }
@@ -348,7 +348,7 @@ extension Light {
         for (code, value) in cmds {
             guard let dp = dpID(for: code, seen: seen) else { return nil }
             if code.hasPrefix("colour_data"), let raw = value.stringValue,
-               let hsv = Self.parseColour(raw, svMax: svMax) {
+               let hsv = Self.parseColour(raw, svMax: svMax, saturationMax: saturationMax) {
                 out[dp] = .string(isV1 ? Self.hexV1(hsv) :
                     Self.hexV2(hsv, saturationScale: saturationMax, valueScale: svMax))
             } else {
