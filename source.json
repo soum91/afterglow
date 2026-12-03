@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.57",
+          "buildVersion": "57",
+          "date": "2026-12-03T17:11:36Z",
+          "localizedDescription": "- Release full local lighting studio, persistent scene editor and verified state (016f368)\n- docs: record factual changes for build-56 [skip ci] (0da0632)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-57/Afterglow-1.0.57-build-57.ipa",
+          "size": 2110523,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.56",
           "buildVersion": "56",
           "date": "2026-11-29T21:52:23Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-22/Afterglow-1.0.22-build-22.ipa",
           "size": 1569306,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.21",
-          "buildVersion": "21",
-          "date": "2026-10-27T22:51:43Z",
-          "localizedDescription": "- Bridge: let Afterglow reset Exhale/Redshift pairings (9bc62b9)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-21/Afterglow-1.0.21-build-21.ipa",
-          "size": 1569353,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.56",
-      "versionDate": "2026-11-29T21:52:23Z",
-      "versionDescription": "- Accept STATUS replies to Tuya 3.3 LAN queries instead of incorrectly timing out (5edf27c)\n- docs: require mandatory picker contract in Claude instructions [skip ci] (2a5f0e3)\n- docs: require end-to-end picker regression verification [skip ci] (35e41e0)\n- docs: record factual changes for build-55 [skip ci] (3c2e195)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-56/Afterglow-1.0.56-build-56.ipa",
-      "size": 1944113,
+      "version": "1.0.57",
+      "versionDate": "2026-12-03T17:11:36Z",
+      "versionDescription": "- Release full local lighting studio, persistent scene editor and verified state (016f368)\n- docs: record factual changes for build-56 [skip ci] (0da0632)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-57/Afterglow-1.0.57-build-57.ipa",
+      "size": 2110523,
       "appPermissions": {}
     }
   ],
