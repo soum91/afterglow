@@ -12,6 +12,7 @@ public struct LightControlStudio: View {
     public let schema: LightingSchema
     public let scenes: [ScenePreset]
     public let stateFolder: URL
+    public let initialTab: LightingTab?
     public let send: ([String: LightDP]) async throws -> Void
     public let read: () async throws -> [String: LightDP]
 
@@ -25,11 +26,12 @@ public struct LightControlStudio: View {
     private let gold = Color(red: 1.0, green: 0.73, blue: 0.29)
 
     public init(deviceID: String, title: String, schema: LightingSchema,
-                scenes: [ScenePreset], stateFolder: URL,
+                scenes: [ScenePreset], stateFolder: URL, initialTab: LightingTab? = nil,
                 send: @escaping ([String: LightDP]) async throws -> Void,
                 read: @escaping () async throws -> [String: LightDP]) {
         self.deviceID = deviceID; self.title = title
         self.schema = schema; self.scenes = scenes; self.stateFolder = stateFolder
+        self.initialTab = initialTab
         self.send = send; self.read = read
     }
 
@@ -415,6 +417,10 @@ public struct LightControlStudio: View {
             persist()
         } catch {
             status = "LAN status unavailable: \(error.localizedDescription)"
+        }
+        if let initialTab {
+            editor.tab = initialTab
+            persist()
         }
     }
 
