@@ -67,6 +67,28 @@ actor LightControl {
         return .cloud
     }
 
+    /// Advanced editor: direct authenticated Tuya LAN ONLY.
+    /// Never substitute a cloud response or optimistically mark DPs confirmed.
+    /// The editor queries physical status separately before saving it.
+    func sendLocalOnly(_ cmds: [(String, JSONValue)], to light: Light) async throws {
+        guard canTryLocal(light) else {
+            throw LocalError("Direct Wi-Fi unavailable. Check the current device IP, key and network.")
+        }
+        guard let dps = light.localDPS(cmds), !dps.isEmpty else {
+            throw LocalError("No verified local Tuya DP mapping for this command.")
+        }
+        do {
+            let link = try await link(for: light)
+            try await link.set(dps)
+            touch(light.id)
+            lastRoute[light.id] = .local
+        } catch {
+            await drop(light.id)
+            localCooldown[light.id] = Date().addingTimeInterval(10)
+            throw error
+        }
+    }
+
     /// Runs one target per light at the same time.
     func apply(_ targets: [(Light, LightState)], force: Bool = false) async -> [String: Error] {
         // Serialize commands to the Tuya cloud. Sending every socket/light at once
