@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] - 2026-12-03
+
+- Add native iOS Home Screen app-icon shortcuts for turning all configured lights on or off, available even before the first launch.
+- Publish two dynamic main-light power shortcuts, using a stable light ID rather than exposing device names or credentials.
+- Handle quick actions both when launching from a terminated state and when returning to an open app through a SwiftUI-compatible scene delegate.
+- Reuse Afterglow's existing LAN-first lighting controls and report command errors, without falsely marking an unverified light change as physically confirmed.
+
 ## [build-58] - 2026-12-03
 
 ## Verified changes since build-57
