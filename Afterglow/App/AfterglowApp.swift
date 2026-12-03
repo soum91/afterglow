@@ -5,6 +5,7 @@ import AppIntents
 
 @main
 struct AfterglowApp: App {
+    @UIApplicationDelegateAdaptor(AfterglowAppDelegate.self) private var appDelegate
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var phase
 
@@ -24,6 +25,7 @@ struct AfterglowApp: App {
         .onChange(of: phase, initial: true) { _, newPhase in
             switch newPhase {
             case .active:
+                HomeScreenActions.refresh()
                 store.startPolling()
                 if store.token != nil { Task { await store.syncDevices() } }
                 else { Task { await BridgeSync.pushIfChanged() } }
