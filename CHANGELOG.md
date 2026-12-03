@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-58] - 2026-12-03
+
+## Verified changes since build-57
+
+- Fix Tuya LAN color/scene control, tile actions and confirmed haptic feedback ([`564bd1b4`](https://github.com/soum91/afterglow/commit/564bd1b47019dccb23040d0e7043512ed54c9da3); `Afterglow/App/AppStore.swift`, `Afterglow/Lighting/LightControlStudio.swift`, `Afterglow/Lighting/LightingDeviceBridge.swift`, and 5 more)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-57...build-58)
+
 ## [Unreleased] - 2026-12-03
 
 - Correct direct Tuya 3.3 RGB and scene commands when legacy cloud codes use physical LAN data points 20–25; derive mapping from authenticated device status rather than assuming DP 1–6.
