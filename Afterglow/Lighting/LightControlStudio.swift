@@ -171,26 +171,42 @@ public struct LightControlStudio: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("DEVICE SCENES", systemImage: "sparkles")
                 .font(.caption.bold()).foregroundStyle(gold)
+            sceneChoices
+            if let draft = sceneDraft {
+                sceneDraftControls(draft)
+            } else if let preset = selectedScene {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("This vendor preset cannot be edited safely. Its original data is preserved.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Apply \(preset.title)") {
+                        applyScene(preset.rawDevicePayload)
+                    }
+                    .disabled(sending)
+                }
+            }
+        }
+        .padding(16)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 19))
+    }
+
+    private var sceneChoices: some View {
+        VStack(alignment: .leading) {
             if scenes.isEmpty {
-                Text("No scene presets were reported by this device.")
-                    .font(.callout).foregroundStyle(.secondary)
+                Text("This light did not provide a scene preset. Nothing fabricated.")
+                    .font(.caption).foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 9) {
                         ForEach(scenes) { preset in
-                            Button {
-                                selectedScene = preset
-                                editor.selectedSceneID = preset.id
-                                sceneDraft = TuyaSceneCodec.parse(preset.rawDevicePayload)
-                                editor.sceneDraftPayload = sceneDraft?.raw
-                                selectedSceneUnit = 0
-                                persist()
-                            } label: {
+                            Button { selectScene(preset) } label: {
                                 VStack(spacing: 7) {
-                                    Circle().fill(.angularGradient(colors:
-                                        [.purple, .cyan, .yellow, .pink, .purple], center: .center))
+                                    Circle().fill(AngularGradient(
+                                        colors: [.purple, .cyan, .yellow, .pink, .purple],
+                                        center: .center))
                                         .frame(width: 62, height: 62)
-                                        .overlay(Circle().stroke(selectedScene?.id == preset.id ? gold : .clear, lineWidth: 3))
+                                        .overlay(Circle().stroke(
+                                            selectedScene?.id == preset.id ? gold : Color.clear,
+                                            lineWidth: 3))
                                     Text(preset.title).font(.caption)
                                 }
                             }
@@ -199,96 +215,139 @@ public struct LightControlStudio: View {
                     }
                 }
             }
-            if let scene = sceneDraft {
-                HStack {
-                    Text("Colors").font(.headline)
-                    Spacer()
-                    Button("Add color") {
-                        if let revised = try? TuyaSceneCodec.appendColor(scene,
-                            color: HSVState(hue: 0, saturation: 1, brightness: 1)) {
-                            sceneDraft = revised
-                            editor.sceneDraftPayload = revised.raw
-                            selectedSceneUnit = revised.units.count - 1
-                            persist()
-                        }
-                    }
+        }
+    }
+
+    private func selectScene(_ preset: ScenePreset) {
+        selectedScene = preset
+        editor.selectedSceneID = preset.id
+        sceneDraft = TuyaSceneCodec.parse(preset.rawDevicePayload)
+        editor.sceneDraftPayload = sceneDraft?.raw
+        selectedSceneUnit = 0
+        persist()
+    }
+
+    private func sceneDraftControls(_ scene: TuyaScene) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Colors").font(.headline)
+                Spacer()
+                Button("Add color") { addSceneColor(scene) }
                     .disabled(scene.units.count >= 8)
-                }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(scene.units.indices, id: \.self) { index in
-                            Button {
-                                selectedSceneUnit = index
-                            } label: {
-                                Circle().fill(Color(hue: Double(scene.units[index].color.hue)/360,
-                                                    saturation: scene.units[index].color.saturation,
-                                                    brightness: scene.units[index].color.brightness))
-                                    .frame(width: 35, height: 35)
-                                    .overlay(Circle().stroke(selectedSceneUnit == index ? gold : .white.opacity(0.2), lineWidth: 3))
-                            }
-                            .buttonStyle(.plain)
-                        }
+            }
+            sceneColorChips(scene)
+            if scene.units.indices.contains(selectedSceneUnit) {
+                sceneUnitControls(scene.units[selectedSceneUnit], scene: scene)
+            }
+            Button {
+                applyScene(scene.raw)
+            } label: {
+                Label("Apply device scene", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity).padding(11)
+            }
+            .buttonStyle(.borderedProminent).tint(gold)
+            .disabled(sending)
+        }
+    }
+
+    private func sceneColorChips(_ scene: TuyaScene) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(scene.units.indices, id: \.self) { index in
+                    Button { selectedSceneUnit = index } label: {
+                        Circle().fill(Color(
+                            hue: Double(scene.units[index].color.hue) / 360,
+                            saturation: scene.units[index].color.saturation,
+                            brightness: scene.units[index].color.brightness))
+                            .frame(width: 35, height: 35)
+                            .overlay(Circle().stroke(
+                                selectedSceneUnit == index ? gold : Color.white.opacity(0.2),
+                                lineWidth: 3))
                     }
-                }
-                if scene.units.indices.contains(selectedSceneUnit) {
-                    let current = scene.units[selectedSceneUnit]
-                    Picker("Effect", selection: Binding(get: { current.effect },
-                        set: { newMode in editUnit(effect: newMode) })) {
-                        ForEach(SceneEffect.allCases, id: \.self) { effect in
-                            Text(effect.name).tag(effect)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(current.effect == .flash ? "Flash interval" : "Transition duration")
-                        .font(.caption)
-                    Slider(value: Binding(get: {
-                        Double(current.effect == .flash ? current.switchDuration : current.gradientDuration)
-                    }, set: { value in
-                        if current.effect == .flash { editUnit(switchDuration: Int(value)) }
-                        else { editUnit(gradientDuration: Int(value)) }
-                    }), in: 0...100, step: 1)
-                    .tint(gold)
-                    Text("Timing uses this device's Tuya 0–100 units, not guessed seconds.")
-                        .font(.caption2).foregroundStyle(.secondary)
-                    HSBColorWheel(hue: Binding(get: { Double(current.color.hue) }, set: {
-                        editUnit(color: HSVState(hue: Int($0), saturation: current.color.saturation,
-                                                 brightness: current.color.brightness))
-                    }), saturation: Binding(get: { current.color.saturation }, set: {
-                        editUnit(color: HSVState(hue: current.color.hue, saturation: $0,
-                                                 brightness: current.color.brightness))
-                    }), onEnded: {})
-                    .frame(height: 210)
-                    if scene.units.count > 1 {
-                        Button("Remove this color", role: .destructive) {
-                            if let revised = try? TuyaSceneCodec.removeColor(scene, at: selectedSceneUnit) {
-                                sceneDraft = revised
-                                editor.sceneDraftPayload = revised.raw
-                                selectedSceneUnit = min(selectedSceneUnit, revised.units.count - 1)
-                                persist()
-                            }
-                        }
-                    }
-                }
-                Button {
-                    do { submit(try LightingCodec.scene(rawPayload: scene.raw, schema: schema)) }
-                    catch { status = error.localizedDescription }
-                } label: {
-                    Label("Apply device scene", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity).padding(11)
-                }
-                .buttonStyle(.borderedProminent).tint(gold)
-                .disabled(sending)
-            } else if let selectedScene {
-                Text("This preset's legacy format cannot be safely edited. It can still be applied unchanged.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Button("Apply \(selectedScene.title)") {
-                    do { submit(try LightingCodec.scene(rawPayload: selectedScene.rawDevicePayload, schema: schema)) }
-                    catch { status = error.localizedDescription }
+                    .buttonStyle(.plain)
                 }
             }
         }
-        .padding(16)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 19))
+    }
+
+    private func sceneUnitControls(_ unit: SceneUnit, scene: TuyaScene) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Effect", selection: effectBinding(unit)) {
+                ForEach(SceneEffect.allCases, id: \.self) { effect in
+                    Text(effect.name).tag(effect)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text(unit.effect == .flash ? "Flash interval" : "Transition duration")
+                .font(.caption)
+            Slider(value: speedBinding(unit), in: 0...100, step: 1)
+                .tint(gold)
+            Text("Device-specific Tuya 0–100 timing, not guessed seconds.")
+                .font(.caption2).foregroundStyle(.secondary)
+            HSBColorWheel(hue: hueBinding(unit), saturation: saturationBinding(unit),
+                          onEnded: {})
+                .frame(height: 210)
+            if scene.units.count > 1 {
+                Button("Remove this color", role: .destructive) {
+                    removeSceneColor(scene)
+                }
+            }
+        }
+    }
+
+    private func effectBinding(_ unit: SceneUnit) -> Binding<SceneEffect> {
+        Binding<SceneEffect>(
+            get: { unit.effect },
+            set: { value in editUnit(effect: value) })
+    }
+
+    private func speedBinding(_ unit: SceneUnit) -> Binding<Double> {
+        Binding<Double>(
+            get: { Double(unit.effect == .flash ? unit.switchDuration : unit.gradientDuration) },
+            set: { value in
+                if unit.effect == .flash { editUnit(switchDuration: Int(value)) }
+                else { editUnit(gradientDuration: Int(value)) }
+            })
+    }
+
+    private func hueBinding(_ unit: SceneUnit) -> Binding<Double> {
+        Binding<Double>(
+            get: { Double(unit.color.hue) },
+            set: { value in
+                editUnit(color: HSVState(hue: Int(value),
+                    saturation: unit.color.saturation, brightness: unit.color.brightness))
+            })
+    }
+
+    private func saturationBinding(_ unit: SceneUnit) -> Binding<Double> {
+        Binding<Double>(
+            get: { unit.color.saturation },
+            set: { value in
+                editUnit(color: HSVState(hue: unit.color.hue,
+                    saturation: value, brightness: unit.color.brightness))
+            })
+    }
+
+    private func addSceneColor(_ scene: TuyaScene) {
+        guard let revised = try? TuyaSceneCodec.appendColor(scene,
+            color: HSVState(hue: 0, saturation: 1, brightness: 1)) else { return }
+        sceneDraft = revised
+        editor.sceneDraftPayload = revised.raw
+        selectedSceneUnit = revised.units.count - 1
+        persist()
+    }
+
+    private func removeSceneColor(_ scene: TuyaScene) {
+        guard let revised = try? TuyaSceneCodec.removeColor(scene, at: selectedSceneUnit) else { return }
+        sceneDraft = revised
+        editor.sceneDraftPayload = revised.raw
+        selectedSceneUnit = min(selectedSceneUnit, revised.units.count - 1)
+        persist()
+    }
+
+    private func applyScene(_ raw: String) {
+        do { submit(try LightingCodec.scene(rawPayload: raw, schema: schema)) }
+        catch { status = error.localizedDescription }
     }
 
     private func editUnit(color: HSVState? = nil, effect: SceneEffect? = nil,
