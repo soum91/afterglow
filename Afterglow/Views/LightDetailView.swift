@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LightDetailView: View {
+    var initialTab: LightingTab? = nil
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     let lightID: String
@@ -39,6 +40,7 @@ struct LightDetailView: View {
                             schema: schema,
                             scenes: LightingDeviceBridge.scenes(for: l, schema: schema),
                             stateFolder: LightingDeviceBridge.stateFolder(),
+                            initialTab: initialTab,
                             send: { values in
                                 try await LightingDeviceBridge.send(values, lightID: lightID)
                             },
@@ -143,7 +145,7 @@ struct LightDetailView: View {
             Spacer()
             Button {
                 store.toggle(l)
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                // Feedback comes from the result of the actual device command.
             } label: {
                 Image(systemName: "power")
                     .font(.system(size: 20, weight: .bold))
