@@ -19,6 +19,8 @@ public struct LightingEditorState: Codable, Equatable, Sendable {
     public var whiteBrightness: Double
     public var color: HSVState
     public var selectedSceneID: String?
+    /// Device scene editor draft; not physical device state until verified.
+    public var sceneDraftPayload: String?
     public var confirmed: ConfirmedLightingState
     public var hasUnconfirmedChanges: Bool
     public var lastError: String?
@@ -35,6 +37,7 @@ public struct LightingEditorState: Codable, Equatable, Sendable {
         whiteBrightness = confirmed.whiteBrightness ?? 1
         color = confirmed.color ?? HSVState(hue: 0, saturation: 1, brightness: 1)
         selectedSceneID = nil
+        sceneDraftPayload = nil
         hasUnconfirmedChanges = false
         lastError = nil
     }
