@@ -26,6 +26,14 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Afterglow
+        # Native SpringBoard app-icon menu, available on a fresh install.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.soum91.afterglow.lights.on
+            UIApplicationShortcutItemTitle: Turn on lights
+            UIApplicationShortcutItemIconSymbolName: lightbulb.fill
+          - UIApplicationShortcutItemType: com.soum91.afterglow.lights.off
+            UIApplicationShortcutItemTitle: Turn off lights
+            UIApplicationShortcutItemIconSymbolName: lightbulb.slash
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:
