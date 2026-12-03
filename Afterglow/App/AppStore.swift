@@ -156,6 +156,7 @@ final class AppStore: ObservableObject {
             }
             lights = LightStore.load()
             Lights.reloadWidgets()
+            HomeScreenActions.refresh()
             AfterglowShortcuts.updateAppShortcutParameters()
             if lights.contains(where: { !$0.hasLocal }) && LocalScan.wifiAddress() != nil && finding == nil {
                 Task { await findOnWiFi(quiet: true) }
@@ -448,6 +449,7 @@ final class AppStore: ObservableObject {
         LightStore.save(ordered)
         lights = LightStore.load()
         Lights.reloadWidgets()
+        HomeScreenActions.refresh()
         AfterglowShortcuts.updateAppShortcutParameters()
     }
 
@@ -455,6 +457,7 @@ final class AppStore: ObservableObject {
         LightStore.update(id, change)
         lights = LightStore.load()
         Lights.reloadWidgets()
+        HomeScreenActions.refresh()
         AfterglowShortcuts.updateAppShortcutParameters()
         Task { await LightControl.shared.drop(id) }
     }
