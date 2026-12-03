@@ -9,6 +9,7 @@ struct LightDetailView: View {
     @State private var showRename = false
     @State private var showDeviceSettings = false
     @State private var nameDraft = ""
+    @State private var useAdvancedEditor = true
 
     enum Tab: String, CaseIterable { case white = "White", colour = "Colour" }
 
@@ -18,9 +19,49 @@ struct LightDetailView: View {
         ZStack {
             Theme.background(light?.isOn == true ? (light?.tint ?? Theme.accent) : Theme.off, strength: 0.3)
             if let l = light {
+                if let schema = LightingDeviceBridge.schema(for: l), useAdvancedEditor {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Button("Basic controls") { useAdvancedEditor = false }
+                            Spacer()
+                            Button {
+                                showDeviceSettings = true
+                            } label: { Label("Settings", systemImage: "gearshape") }
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+
+                        LightControlStudio(
+                            deviceID: l.id,
+                            title: l.name,
+                            schema: schema,
+                            scenes: LightingDeviceBridge.scenes(for: l, schema: schema),
+                            stateFolder: LightingDeviceBridge.stateFolder(),
+                            send: { values in
+                                try await LightingDeviceBridge.send(values, lightID: lightID)
+                            },
+                            read: {
+                                try await LightingDeviceBridge.read(lightID)
+                            }
+                        )
+                    }
+                } else {
                 ScrollView {
                     VStack(spacing: 22) {
                         top(l)
+                        if LightingDeviceBridge.schema(for: l) != nil {
+                            Button {
+                                useAdvancedEditor = true
+                            } label: {
+                                Label("Full light controls · White / Color / Scenes",
+                                      systemImage: "slider.horizontal.3")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accent)
+                        }
                         HStack(alignment: .center, spacing: 24) {
                             if l.canDim {
                                 BrightnessSlider(value: l.isOn ? l.brightness : 0, tint: l.tint) { v in
@@ -51,6 +92,7 @@ struct LightDetailView: View {
                     .padding(20)
                 }
                 .onAppear { tab = l.isColourMode ? .colour : .white }
+                }
             } else {
                 Text("This light is gone.").foregroundStyle(.secondary)
             }
