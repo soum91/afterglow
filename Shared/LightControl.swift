@@ -18,6 +18,9 @@ actor LightControl {
     private var lastRoute: [String: Route] = [:]
     /// Lights whose local connection failed recently: go straight to the cloud for a bit.
     private var localCooldown: [String: Date] = [:]
+    // Cached only after the bulb itself reports its numeric LAN DP family.
+    // White/color sliders then send immediately without an extra preflight query.
+    private var verifiedLANMap: [String: [String: String]] = [:]
     // Actor methods become reentrant across await. Serialize queries and writes
     // on each physical TCP connection: otherwise polling consumes the command
     // response and makes sliders/scenes appear slow or unconfirmed.
@@ -70,12 +73,18 @@ actor LightControl {
                 let link = try await link(for: light)
                 // Numeric DP IDs should come from the actual device. On the
                 // first connection, learn them before any local command.
-                let raw = light.dpMap.isEmpty ? (try? await link.query()) : nil
-                guard let dps = light.localDPS(cmds, seen: raw), !dps.isEmpty else {
+                let raw = verifiedLANMap[light.id] == nil ? (try? await link.query()) : nil
+                let mapping = verifiedLANMap[light.id] ?? light.codeMap(seen: raw)
+                guard raw == nil || !(raw?.isEmpty ?? true) else {
+                    throw LocalError("Device did not return numeric LAN data points.")
+                }
+                var addressed = light
+                addressed.dpMap = mapping
+                guard let dps = addressed.localDPS(cmds), !dps.isEmpty else {
                     throw LocalError("No verified local data-point mapping.")
                 }
-                if let raw, !raw.isEmpty {
-                    let mapping = light.codeMap(seen: raw)
+                verifiedLANMap[light.id] = mapping
+                if mapping != light.dpMap {
                     LightStore.update(light.id) { $0.dpMap = mapping }
                 }
                 let echoed = try await link.setConfirmed(dps, timeout: 0.65)
@@ -125,15 +134,17 @@ actor LightControl {
             // The cloud's "bright_value" and "scene_data" names can correspond
             // to numeric DPs 22/25, not 3/6. Query actual DP IDs once before
             // sending an advanced control, and retain the mapping.
-            let raw = try await link.query()
-            guard !raw.isEmpty else {
+            let raw = verifiedLANMap[light.id] == nil ? (try await link.query()) : [:]
+            guard !raw.isEmpty || verifiedLANMap[light.id] != nil else {
                 throw LocalError("No authenticated Tuya DP response; cannot safely address color or scene.")
             }
-            let mapping = light.codeMap(seen: raw)
-            let known = LightStore.load().first(where: { $0.id == light.id }) ?? light
-            guard let dps = known.localDPS(cmds, seen: raw), !dps.isEmpty else {
-                throw LocalError("The device did not expose matching numeric LAN DPs for this command.")
+            let mapping = verifiedLANMap[light.id] ?? light.codeMap(seen: raw)
+            var addressed = LightStore.load().first(where: { $0.id == light.id }) ?? light
+            addressed.dpMap = mapping
+            guard let dps = addressed.localDPS(cmds), !dps.isEmpty else {
+                throw LocalError("The bulb did not expose matching numeric LAN DPs for this command.")
             }
+            verifiedLANMap[light.id] = mapping
             if mapping != light.dpMap {
                 LightStore.update(light.id) { $0.dpMap = mapping }
             }
@@ -171,6 +182,7 @@ actor LightControl {
             let link = try await link(for: light)
             let dps = try await link.query()
             let mapping = light.codeMap(seen: dps)
+            if !dps.isEmpty { verifiedLANMap[light.id] = mapping }
             if mapping != light.dpMap && !dps.isEmpty {
                 LightStore.update(light.id) { $0.dpMap = mapping }
             }
