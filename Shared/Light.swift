@@ -318,17 +318,17 @@ extension Light {
     static let v1AlternateMap = ["1": "switch_led", "2": "work_mode", "3": "bright_value", "4": "temp_value", "5": "colour_data", "6": "scene_data"]
 
     func codeMap(seen: [String: JSONValue]? = nil) -> [String: String] {
-        let keys = Set(seen?.keys ?? [])
+        let keys = Set(seen?.keys.map { $0 } ?? [])
         if !keys.isEmpty {
             // Prefer authenticated device data to stale cloud-supplied DP
             // mappings, including mappings retained across Wi-Fi re-pairing.
             if keys.contains("20") || keys.contains("21") || keys.contains("24") {
                 let map = brightCode?.hasSuffix("_v2") == true || colourCode?.hasSuffix("_v2") == true
                     ? Self.v2Map : Self.v2LegacyMap
-                return map.filter { keys.contains($0.key) }
+                return map
             }
             if keys.contains("1") || keys.contains("2") || keys.contains("5") {
-                return Self.v1Map.filter { keys.contains($0.key) }
+                return Self.v1Map
             }
             if !dpMap.isEmpty { return dpMap.filter { keys.contains($0.key) } }
         }
