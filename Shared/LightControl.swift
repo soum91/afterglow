@@ -63,20 +63,35 @@ actor LightControl {
     @discardableResult
     func send(_ cmds: [(String, JSONValue)], to light: Light) async throws -> Route {
         var localError: Error?
-        if canTryLocal(light), let dps = light.localDPS(cmds) {
+        if canTryLocal(light) {
+            await acquire(light.id)
+            defer { release(light.id) }
             do {
                 let link = try await link(for: light)
-                let echoed = try await link.setConfirmed(dps)
+                // Numeric DP IDs should come from the actual device. On the
+                // first connection, learn them before any local command.
+                let raw = light.dpMap.isEmpty ? (try? await link.query()) : nil
+                guard let dps = light.localDPS(cmds, seen: raw), !dps.isEmpty else {
+                    throw LocalError("No verified local data-point mapping.")
+                }
+                if let raw, !raw.isEmpty {
+                    let mapping = light.codeMap(seen: raw)
+                    LightStore.update(light.id) { $0.dpMap = mapping }
+                }
+                let echoed = try await link.setConfirmed(dps, timeout: 0.65)
                 touch(light.id)
+                localCooldown[light.id] = nil
                 lastRoute[light.id] = .local
                 var updated = light.applying(cmds)
-                if let echoed, !echoed.isEmpty { updated = updated.applying(status: light.cloudStatus(echoed)) }
+                if let echoed, !echoed.isEmpty {
+                    updated = updated.applying(status: light.cloudStatus(echoed))
+                }
                 save(updated)
                 return .local
             } catch {
                 localError = error
                 await drop(light.id)
-                localCooldown[light.id] = Date().addingTimeInterval(60)
+                localCooldown[light.id] = Date().addingTimeInterval(8)
             }
         }
         guard let token = TokenStore.load() else {
