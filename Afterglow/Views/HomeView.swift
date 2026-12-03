@@ -51,7 +51,7 @@ struct HomeView: View {
                 detail = $0?.id
                 if $0 == nil { detailTab = nil }
             })) { box in
-                LightDetailView(lightID: box.id, initialTab: detailTab)
+                LightDetailView(initialTab: detailTab, lightID: box.id)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
