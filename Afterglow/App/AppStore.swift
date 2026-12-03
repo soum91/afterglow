@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @MainActor
@@ -332,7 +333,23 @@ final class AppStore: ObservableObject {
             do {
                 let route = try await LightControl.shared.apply(target, to: light)
                 routes[id] = route
+                // Success haptics require an actual physical status readback.
+                // A cloud request accepted by the API is not proof the light
+                // switched, so give a neutral warning signal instead.
+                if pending[id] == nil {
+                    if route == .local, let power = light.powerCode,
+                       let result = await LightControl.shared.localStatus(light, explicit: true),
+                       let observed = result[power]?.boolValue {
+                        UINotificationFeedbackGenerator().notificationOccurred(
+                            observed == target.on ? .success : .error)
+                    } else {
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    }
+                }
             } catch {
+                if pending[id] == nil {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                }
                 show("\(light.name): \(error.localizedDescription)")
                 if let fresh = LightStore.load().first(where: { $0.id == id }), let i = lights.firstIndex(where: { $0.id == id }) {
                     lights[i] = fresh
@@ -364,8 +381,10 @@ final class AppStore: ObservableObject {
                 let failed = try await Lights.set(nil, on: on)
                 lights = mergedWithStore()
                 if !failed.isEmpty {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
                     show("Could not switch: \(failed.joined(separator: ", ")). Check Tuya Smart authorization and Wi-Fi.")
                 } else {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
                     show("Sent \(on ? "on" : "off") to \(Lights.groupedLights().filter { $0.powerCode != nil }.count) lights. Other devices were left unchanged.")
                 }
                 if on { Donate.lightsOn() } else { Donate.lightsOff() }
