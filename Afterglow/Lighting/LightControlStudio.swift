@@ -182,6 +182,7 @@ public struct LightControlStudio: View {
                                 selectedScene = preset
                                 editor.selectedSceneID = preset.id
                                 sceneDraft = TuyaSceneCodec.parse(preset.rawDevicePayload)
+                                editor.sceneDraftPayload = sceneDraft?.raw
                                 selectedSceneUnit = 0
                                 persist()
                             } label: {
@@ -206,7 +207,9 @@ public struct LightControlStudio: View {
                         if let revised = try? TuyaSceneCodec.appendColor(scene,
                             color: HSVState(hue: 0, saturation: 1, brightness: 1)) {
                             sceneDraft = revised
+                            editor.sceneDraftPayload = revised.raw
                             selectedSceneUnit = revised.units.count - 1
+                            persist()
                         }
                     }
                     .disabled(scene.units.count >= 8)
@@ -259,7 +262,9 @@ public struct LightControlStudio: View {
                         Button("Remove this color", role: .destructive) {
                             if let revised = try? TuyaSceneCodec.removeColor(scene, at: selectedSceneUnit) {
                                 sceneDraft = revised
+                                editor.sceneDraftPayload = revised.raw
                                 selectedSceneUnit = min(selectedSceneUnit, revised.units.count - 1)
+                                persist()
                             }
                         }
                     }
@@ -292,6 +297,8 @@ public struct LightControlStudio: View {
         self.sceneDraft = try? TuyaSceneCodec.update(sceneDraft, unit: selectedSceneUnit,
             color: color, effect: effect, switchDuration: switchDuration,
             gradientDuration: gradientDuration)
+        editor.sceneDraftPayload = self.sceneDraft?.raw
+        persist()
     }
 
     private func labeledSlider(_ name: String, value: Binding<Double>,
@@ -320,7 +327,8 @@ public struct LightControlStudio: View {
         if let savedID = editor.selectedSceneID,
            let preset = scenes.first(where: { $0.id == savedID }) {
             selectedScene = preset
-            sceneDraft = TuyaSceneCodec.parse(preset.rawDevicePayload)
+            sceneDraft = editor.sceneDraftPayload.flatMap(TuyaSceneCodec.parse)
+                         ?? TuyaSceneCodec.parse(preset.rawDevicePayload)
         }
         do {
             let dp = try await read()
