@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.58",
+          "buildVersion": "58",
+          "date": "2026-12-03T17:56:22Z",
+          "localizedDescription": "- Fix Tuya LAN color/scene control, tile actions and confirmed haptic feedback (564bd1b)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-58/Afterglow-1.0.58-build-58.ipa",
+          "size": 2145735,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.57",
           "buildVersion": "57",
           "date": "2026-12-03T17:11:36Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-23/Afterglow-1.0.23-build-23.ipa",
           "size": 1569271,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.22",
-          "buildVersion": "22",
-          "date": "2026-10-28T04:07:04Z",
-          "localizedDescription": "- Call the bridge Keystone Bridge and point to the Keystone app (a2cdba8)\n- Bridge 1.4.1: called Keystone Bridge by default (599e9b6)\n- Bridge 1.4: redesigned screen, display settings and Keystone controls (950793e)\n- Bridge guide: everything that shows up in Apple Home (24fd4f2)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-22/Afterglow-1.0.22-build-22.ipa",
-          "size": 1569306,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.57",
-      "versionDate": "2026-12-03T17:11:36Z",
-      "versionDescription": "- Release full local lighting studio, persistent scene editor and verified state (016f368)\n- docs: record factual changes for build-56 [skip ci] (0da0632)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-57/Afterglow-1.0.57-build-57.ipa",
-      "size": 2110523,
+      "version": "1.0.58",
+      "versionDate": "2026-12-03T17:56:22Z",
+      "versionDescription": "- Fix Tuya LAN color/scene control, tile actions and confirmed haptic feedback (564bd1b)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-58/Afterglow-1.0.58-build-58.ipa",
+      "size": 2145735,
       "appPermissions": {}
     }
   ],
