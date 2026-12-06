@@ -1,5 +1,14 @@
 # Changelog
 
+## [build-60] - 2026-12-06
+
+## Verified changes since build-58
+
+- Fix adaptive 3-device widget and ship native Home Screen quick actions ([`33f95465`](https://github.com/soum91/afterglow/commit/33f9546512c81a9e060637779a7308c44656bbda); `Afterglow/App/HomeScreenActions.swift`, `AfterglowWidget/AfterglowWidget.swift`)
+- Add native Home Screen app-icon Lights On/Off quick actions ([`5f21f8bd`](https://github.com/soum91/afterglow/commit/5f21f8bd9c45e1d3e6aec703370131c4d3c4dc6d); `Afterglow/App/AfterglowApp.swift`, `Afterglow/App/AppStore.swift`, `Afterglow/App/HomeScreenActions.swift`, and 1 more)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-58...build-60)
+
 ## [Unreleased] - 2026-12-06
 
 - Redesign the medium Home Screen Lights widget to use its full area when there are 1–4 devices. Three devices display as two compact top tiles plus a full-width third toggle, eliminating the unused fourth slot and truncated outlet label.
