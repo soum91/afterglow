@@ -15,7 +15,24 @@ enum HomeScreenActions {
     /// Never put a light's local key, credentials, or personal device name
     /// into an iOS shortcut's title or userInfo.
     static func refresh() {
-        guard let light = LightStore.visible()
+        // UIApplication.shortcutItems replaces the dynamic list. Never write
+        // [] here: that erased the power actions when the device list was
+        // empty or temporarily unavailable during first launch.
+        var items: [UIApplicationShortcutItem] = [
+            UIApplicationShortcutItem(
+                type: allOn, localizedTitle: "Turn on lights",
+                localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(systemImageName: "lightbulb.fill"),
+                userInfo: nil
+            ),
+            UIApplicationShortcutItem(
+                type: allOff, localizedTitle: "Turn off lights",
+                localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(systemImageName: "lightbulb.slash"),
+                userInfo: nil
+            )
+        ]
+        if let light = LightStore.visible()
             .filter({ $0.powerCode != nil && $0.belongsToAllLights })
             .sorted(by: { a, b in
                 let aCeiling = a.name.localizedCaseInsensitiveContains("ceiling")
@@ -23,25 +40,24 @@ enum HomeScreenActions {
                 if aCeiling != bCeiling { return aCeiling }
                 if a.order != b.order { return a.order < b.order }
                 return a.id < b.id
-            }).first else {
-            UIApplication.shared.shortcutItems = []
-            return
-        }
-        let info: [String: NSSecureCoding] = [lightIDKey: light.id as NSString]
-        UIApplication.shared.shortcutItems = [
-            UIApplicationShortcutItem(
+            }).first {
+            let info: [String: NSSecureCoding] = [lightIDKey: light.id as NSString]
+            items.append(UIApplicationShortcutItem(
                 type: mainOn, localizedTitle: "Main light on",
                 localizedSubtitle: nil,
                 icon: UIApplicationShortcutIcon(systemImageName: "lightbulb.fill"),
                 userInfo: info
-            ),
-            UIApplicationShortcutItem(
+            ))
+            items.append(UIApplicationShortcutItem(
                 type: mainOff, localizedTitle: "Main light off",
                 localizedSubtitle: nil,
                 icon: UIApplicationShortcutIcon(systemImageName: "lightbulb.slash"),
                 userInfo: info
-            )
-        ]
+            ))
+        }
+        // iOS displays at most four app-icon actions. These are all real
+        // SpringBoard shortcut items, NOT SwiftUI tile context menus.
+        UIApplication.shared.shortcutItems = items
     }
 
     @discardableResult
