@@ -105,7 +105,7 @@ struct LightsWidgetView: View {
         } else {
             switch family {
             case .systemSmall: small
-            case .systemMedium: grid(columns: 2, rows: 2)
+            case .systemMedium: medium
             case .systemLarge: large
             case .accessoryCircular: circular
             case .accessoryRectangular: rectangular
@@ -152,6 +152,40 @@ struct LightsWidgetView: View {
                     .foregroundStyle(entry.anyOn ? Color.black : .white)
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// Adaptive medium widget: never allocate an empty fourth device tile.
+    /// Three devices use two normal tiles plus one full-width quick switch.
+    @ViewBuilder
+    private var medium: some View {
+        let shown = Array(entry.lights.prefix(4))
+        switch shown.count {
+        case 0:
+            empty
+        case 1:
+            LightButton(snap: shown[0])
+        case 2:
+            HStack(spacing: 7) {
+                LightButton(snap: shown[0])
+                LightButton(snap: shown[1])
+            }
+        case 3:
+            GeometryReader { geo in
+                let available = max(0, geo.size.height - 7)
+                VStack(spacing: 7) {
+                    HStack(spacing: 7) {
+                        LightButton(snap: shown[0])
+                        LightButton(snap: shown[1])
+                    }
+                    .frame(height: available * 0.58)
+                    WideLightButton(snap: shown[2])
+                        .frame(height: available * 0.42)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        default:
+            grid(columns: 2, rows: 2)
         }
     }
 
@@ -226,6 +260,46 @@ struct LightsWidgetView: View {
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Horizontal third device fills the whole second row of a medium widget.
+struct WideLightButton: View {
+    let snap: LightSnap
+
+    var body: some View {
+        Button(intent: ToggleLightIntent(light: LightEntity(id: snap.id, name: snap.name))) {
+            HStack(spacing: 10) {
+                Image(systemName: snap.iconName ?? "lightbulb.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(snap.isOn ? Color.black.opacity(0.7) : .white.opacity(0.8))
+                    .frame(width: 34, height: 34)
+                    .background(snap.isOn ? snap.tint : Color.white.opacity(0.12), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(snap.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(.white)
+                    Text(!snap.online ? "Offline" : snap.isOn ? (snap.canDim ? "\(snap.percent)% • On" : "On") : "Off")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.64))
+                }
+                Spacer(minLength: 4)
+                Image(systemName: snap.isOn ? "power.circle.fill" : "power.circle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(snap.isOn ? snap.tint : Color.white.opacity(0.55))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 11)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(
+                snap.isOn ? snap.tint.opacity(0.20) : Color.white.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(snap.name), \(snap.isOn ? "on" : "off"), toggle")
     }
 }
 

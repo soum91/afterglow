@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] - 2026-12-06
+
+- Redesign the medium Home Screen Lights widget to use its full area when there are 1–4 devices. Three devices display as two compact top tiles plus a full-width third toggle, eliminating the unused fourth slot and truncated outlet label.
+- Preserve tappable individual device switches, explicit on/off status, icon tint, and existing App Intent actions.
+- Repair the unshipped Home Screen app-icon shortcuts by keeping two static Turn On/Off actions in the installed application Info.plist, with two dynamic main-light commands only when a light is configured. Avoid duplicated actions under iOS's four-action menu limit.
+- Verify an actual updated IPA release is published before marking the app-icon menu fix as delivered.
+
 ## [Unreleased] - 2026-12-03
 
 - Add native iOS Home Screen app-icon shortcuts for turning all configured lights on or off, available even before the first launch.
