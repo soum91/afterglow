@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] - 2026-12-17
+
+- Replace overflowing multi-row widget tiles with compact horizontal controls and bounded row heights.
+- Prevent custom widget timeline construction from trapping on duplicate cached device IDs. Device rendering still requires on-device verification.
+
 ## [build-63] - 2026-12-17
 
 ## Verified changes since build-62
