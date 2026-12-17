@@ -1,5 +1,7 @@
 # Changelog
 
+- Default Lights widget displays only devices explicitly included in the lighting group; outlets remain available in the custom picker.
+
 ## [build-65] - 2026-12-17
 
 ## Verified changes since build-63
