@@ -41,7 +41,7 @@ struct LightsEntry: TimelineEntry {
     static func make(_ config: LightsWidgetConfig) -> LightsEntry {
         let all = LightStore.snaps()
         let ids = config.selectedIDs
-        let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // A removed or hidden device must NOT be substituted with another
         // device when this particular widget has explicit slot selections.
         let shown = ids.isEmpty ? all : ids.compactMap { byID[$0] }
