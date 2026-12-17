@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-63] - 2026-12-17
+
+## Verified changes since build-62
+
+- Hotfix WidgetKit placeholders: restore legacy widget and isolate editable variant ([`6742b935`](https://github.com/soum91/afterglow/commit/6742b9352e449316f678137747895fe2d0f5b020); `AfterglowWidget/AfterglowWidget.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-62...build-63)
+
 ## [Unreleased] - 2026-12-17
 
 - Fix widgets stuck indefinitely in WidgetKit placeholder/redacted loading state after converting the existing `AfterglowLights` widget from static to App Intent configuration.
