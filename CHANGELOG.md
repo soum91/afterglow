@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] - 2026-12-17
+
+- Fix widgets stuck indefinitely in WidgetKit placeholder/redacted loading state after converting the existing `AfterglowLights` widget from static to App Intent configuration.
+- Restore the existing widget kind to its proven static configuration and synchronous, cached App Group timeline provider. Already-placed Home Screen and Smart Stack widgets retain their original identifier.
+- Add a separate **Lights · Custom** widget with its own stable `AfterglowLightsCustomV1` kind and native Edit Widget controls for six switch slots, order and individual All On/Off visibility. The custom widget does not overwrite an existing widget's serialized configuration.
+- Remove network/cloud refresh waits from both widget timeline providers. Widget timelines load cached switch state immediately; app and interactive intent updates continue publishing new snapshots without blocking the widget host.
+- Preserve light controls, scenes, shortcuts, App Group data, HomeKit pairing and device ordering.
+
 ## [build-62] - 2026-12-17
 
 ## Verified changes since build-60

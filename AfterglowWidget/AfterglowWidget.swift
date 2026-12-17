@@ -11,6 +11,7 @@ struct AfterglowWidgets: WidgetBundle {
         LightBrightnessControl()
 
         LightsWidget()
+        EditableLightsWidget()
         LightToggleControl()
         LightQuickControl()
         SceneButtonControl()
@@ -53,6 +54,19 @@ struct LightsEntry: TimelineEntry {
         )
     }
 
+    /// Existing Home Screen widgets keep their original static configuration.
+    /// Build directly from the App Group snapshot without resolving a new
+    /// WidgetConfigurationIntent or contacting Tuya during rendering.
+    static func makeDefault() -> LightsEntry {
+        let all = LightStore.snaps()
+        return LightsEntry(
+            date: .now, lights: all, allLights: all,
+            signedIn: TokenStore.load() != nil, shared: AppGroup.isShared,
+            showSwitches: true, showAllOn: true, showAllOff: true,
+            customSelection: false
+        )
+    }
+
     static let preview = LightsEntry(
         date: .now, lights: LightSnap.previews, allLights: LightSnap.previews,
         signedIn: true, shared: true, showSwitches: true,
@@ -69,24 +83,64 @@ struct LightsProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: LightsWidgetConfig, in context: Context) async -> Timeline<LightsEntry> {
-        await Lights.refresh()
+        // NEVER await network/cloud refresh during a WidgetKit timeline
+        // request. A network timeout leaves Smart Stacks displaying shimmer
+        // placeholders indefinitely. The app and interactive intents refresh
+        // App Group snapshots and notify WidgetCenter separately.
         return Timeline(entries: [.make(configuration)],
-                        policy: .after(Date().addingTimeInterval(20 * 60)))
+                        policy: .after(Date().addingTimeInterval(10 * 60)))
     }
 }
 
 // MARK: - Widget
 
+/// Keep the original widget kind + StaticConfiguration stable, so widgets
+/// already placed on a Home Screen or Smart Stack migrate back to the proven
+/// provider instead of depending on iOS deserializing the new AppIntent type.
+struct LegacyLightsProvider: TimelineProvider {
+    func placeholder(in context: Context) -> LightsEntry { .preview }
+
+    func getSnapshot(in context: Context, completion: @escaping (LightsEntry) -> Void) {
+        let entry = LightsEntry.makeDefault()
+        completion(context.isPreview && entry.allLights.isEmpty ? .preview : entry)
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<LightsEntry>) -> Void) {
+        // No network or async task: every request produces a real timeline.
+        completion(Timeline(entries: [LightsEntry.makeDefault()],
+                            policy: .after(Date().addingTimeInterval(10 * 60))))
+    }
+}
+
+/// This is the original Home Screen widget. Its saved instances remain valid.
 struct LightsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "AfterglowLights", intent: LightsWidgetConfig.self,
-                               provider: LightsProvider()) { entry in
+        StaticConfiguration(kind: "AfterglowLights", provider: LegacyLightsProvider()) { entry in
             LightsWidgetView(entry: entry)
                 .containerBackground(for: .widget) { WidgetBG(entry: entry) }
         }
         .configurationDisplayName("Lights")
-        .description("Edit Widget to pick switches, their order and All On/Off buttons.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .description("Your lights, one tap each. Uses the existing saved Home Screen widget.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
+                            .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+/// A NEW widget kind for App Intent configuration. Never change the old
+/// kind's configuration type in-place; users can add this alongside or instead
+/// of the original and customize each Smart Stack entry independently.
+struct EditableLightsWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "AfterglowLightsCustomV1",
+                               intent: LightsWidgetConfig.self,
+                               provider: LightsProvider()) { entry in
+            LightsWidgetView(entry: entry)
+                .containerBackground(for: .widget) { WidgetBG(entry: entry) }
+        }
+        .configurationDisplayName("Lights · Custom")
+        .description("Choose switches and their order, and show or hide All On/Off.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
+                            .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
