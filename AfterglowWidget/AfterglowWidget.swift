@@ -21,33 +21,57 @@ struct AfterglowWidgets: WidgetBundle {
 
 struct LightsEntry: TimelineEntry {
     let date: Date
+    /// Switches in the order picked through Edit Widget.
     let lights: [LightSnap]
+    /// Full set, retained for the independent All On / All Off controls.
+    let allLights: [LightSnap]
     let signedIn: Bool
     let shared: Bool
+    let showSwitches: Bool
+    let showAllOn: Bool
+    let showAllOff: Bool
+    let customSelection: Bool
 
-    var onCount: Int { lights.filter { ($0.groupedLight ?? true) && $0.isOn }.count }
+    var onCount: Int { lights.filter(\.isOn).count }
     var anyOn: Bool { onCount > 0 }
+    var globallyAnyOn: Bool { allLights.contains { ($0.groupedLight ?? true) && $0.isOn } }
     var glow: Color { lights.first(where: \.isOn)?.tint ?? Color(red: 1, green: 0.68, blue: 0.3) }
 
-    static func make() -> LightsEntry {
-        LightsEntry(date: .now, lights: LightStore.snaps(), signedIn: TokenStore.load() != nil, shared: AppGroup.isShared)
+    static func make(_ config: LightsWidgetConfig) -> LightsEntry {
+        let all = LightStore.snaps()
+        let ids = config.selectedIDs
+        let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+        // A removed or hidden device must NOT be substituted with another
+        // device when this particular widget has explicit slot selections.
+        let shown = ids.isEmpty ? all : ids.compactMap { byID[$0] }
+        return LightsEntry(
+            date: .now, lights: config.showSwitches ? shown : [],
+            allLights: all, signedIn: TokenStore.load() != nil,
+            shared: AppGroup.isShared, showSwitches: config.showSwitches,
+            showAllOn: config.showAllOn, showAllOff: config.showAllOff,
+            customSelection: !ids.isEmpty
+        )
     }
-    static let preview = LightsEntry(date: .now, lights: LightSnap.previews, signedIn: true, shared: true)
+
+    static let preview = LightsEntry(
+        date: .now, lights: LightSnap.previews, allLights: LightSnap.previews,
+        signedIn: true, shared: true, showSwitches: true,
+        showAllOn: true, showAllOff: true, customSelection: false
+    )
 }
 
-struct LightsProvider: TimelineProvider {
+struct LightsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> LightsEntry { .preview }
 
-    func getSnapshot(in context: Context, completion: @escaping (LightsEntry) -> Void) {
-        let e = LightsEntry.make()
-        completion(context.isPreview && e.lights.isEmpty ? .preview : e)
+    func snapshot(for configuration: LightsWidgetConfig, in context: Context) async -> LightsEntry {
+        let entry = LightsEntry.make(configuration)
+        return context.isPreview && entry.allLights.isEmpty ? .preview : entry
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<LightsEntry>) -> Void) {
-        Task {
-            await Lights.refresh()
-            completion(Timeline(entries: [.make()], policy: .after(Date().addingTimeInterval(20 * 60))))
-        }
+    func timeline(for configuration: LightsWidgetConfig, in context: Context) async -> Timeline<LightsEntry> {
+        await Lights.refresh()
+        return Timeline(entries: [.make(configuration)],
+                        policy: .after(Date().addingTimeInterval(20 * 60)))
     }
 }
 
@@ -55,12 +79,13 @@ struct LightsProvider: TimelineProvider {
 
 struct LightsWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "AfterglowLights", provider: LightsProvider()) { entry in
+        AppIntentConfiguration(kind: "AfterglowLights", intent: LightsWidgetConfig.self,
+                               provider: LightsProvider()) { entry in
             LightsWidgetView(entry: entry)
                 .containerBackground(for: .widget) { WidgetBG(entry: entry) }
         }
         .configurationDisplayName("Lights")
-        .description("Your lights, one tap each.")
+        .description("Edit Widget to pick switches, their order and All On/Off buttons.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
