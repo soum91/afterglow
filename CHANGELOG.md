@@ -1,5 +1,14 @@
 # Changelog
 
+## [build-62] - 2026-12-17
+
+## Verified changes since build-60
+
+- Unblock Afterglow IPA publishing by using supported macOS 15 Intel release runner ([`95516617`](https://github.com/soum91/afterglow/commit/95516617088af3f5c5bc080cacf299df96213af5); `.github/workflows/build.yml`)
+- Add native Edit Widget configuration for light selection and All On/Off ([`8aa9f326`](https://github.com/soum91/afterglow/commit/8aa9f326b39820f0bf6304a341ccdc82372eab28); `AfterglowWidget/AfterglowWidget.swift`, `Shared/QuickIntents.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-60...build-62)
+
 ## [Unreleased] - 2026-12-17
 
 - Make the main Lights Home Screen and Smart Stack widget natively editable through iOS **Edit Widget** using WidgetKit App Intent configuration.
