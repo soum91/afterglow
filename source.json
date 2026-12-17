@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.62",
+          "buildVersion": "62",
+          "date": "2026-12-17T18:09:27Z",
+          "localizedDescription": "- Unblock Afterglow IPA publishing by using supported macOS 15 Intel release runner (9551661)\n- Add native Edit Widget configuration for light selection and All On/Off (8aa9f32)\n- docs: record factual changes for build-60 [skip ci] (b974e17)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-62/Afterglow-1.0.62-build-62.ipa",
+          "size": 2220164,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.60",
           "buildVersion": "60",
           "date": "2026-12-06T20:29:00Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-25/Afterglow-1.0.25-build-25.ipa",
           "size": 1575963,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.24",
-          "buildVersion": "24",
-          "date": "2026-10-28T05:28:12Z",
-          "localizedDescription": "- Re-pair automatically when the bridge has forgotten Afterglow (b9a6dbb)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-24/Afterglow-1.0.24-build-24.ipa",
-          "size": 1575632,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.60",
-      "versionDate": "2026-12-06T20:29:00Z",
-      "versionDescription": "- Fix adaptive 3-device widget and ship native Home Screen quick actions (33f9546)\n- Add native Home Screen app-icon Lights On/Off quick actions (5f21f8b)\n- docs: record factual changes for build-58 [skip ci] (de88f49)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-60/Afterglow-1.0.60-build-60.ipa",
-      "size": 2175549,
+      "version": "1.0.62",
+      "versionDate": "2026-12-17T18:09:27Z",
+      "versionDescription": "- Unblock Afterglow IPA publishing by using supported macOS 15 Intel release runner (9551661)\n- Add native Edit Widget configuration for light selection and All On/Off (8aa9f32)\n- docs: record factual changes for build-60 [skip ci] (b974e17)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-62/Afterglow-1.0.62-build-62.ipa",
+      "size": 2220164,
       "appPermissions": {}
     }
   ],
