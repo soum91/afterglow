@@ -5,6 +5,78 @@ struct FavouriteLightConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Favourite light"
     @Parameter(title: "Light") var light: LightEntity?
 }
+/// Dedicated widget picker: unlike Siri's LightQuery, this lists real,
+/// visible, controllable devices only (including user-added wall switches
+/// and power strips). "All lights" is a separate widget action, not a slot.
+struct WidgetSwitchEntity: AppEntity, Identifiable {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Switch"
+    static var defaultQuery = WidgetSwitchQuery()
+
+    var id: String
+    var name: String
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+}
+
+struct WidgetSwitchQuery: EntityStringQuery {
+    private func choices() -> [WidgetSwitchEntity] {
+        LightStore.visible()
+            .filter { $0.powerCode != nil }
+            .map { WidgetSwitchEntity(id: $0.id, name: $0.name) }
+    }
+
+    func entities(for identifiers: [String]) async throws -> [WidgetSwitchEntity] {
+        choices().filter { identifiers.contains($0.id) }
+    }
+
+    func entities(matching string: String) async throws -> [WidgetSwitchEntity] {
+        let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        return choices().filter { needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle) }
+    }
+
+    func suggestedEntities() async throws -> [WidgetSwitchEntity] { choices() }
+}
+
+/// iOS provides the native "Edit Widget" sheet from these App Intent
+/// parameters. Each placed widget/Smart Stack instance keeps its own values.
+struct LightsWidgetConfig: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Configure Afterglow"
+    static var description = IntentDescription("Choose the switches and bulk actions shown in this widget.")
+
+    @Parameter(title: "Show switches", default: true)
+    var showSwitches: Bool
+
+    // Explicit slots preserve the user's ordering. Empty slots are skipped;
+    // no user preference is written into the app's global light ordering.
+    @Parameter(title: "Switch 1")
+    var switch1: WidgetSwitchEntity?
+    @Parameter(title: "Switch 2")
+    var switch2: WidgetSwitchEntity?
+    @Parameter(title: "Switch 3")
+    var switch3: WidgetSwitchEntity?
+    @Parameter(title: "Switch 4")
+    var switch4: WidgetSwitchEntity?
+    @Parameter(title: "Switch 5")
+    var switch5: WidgetSwitchEntity?
+    @Parameter(title: "Switch 6")
+    var switch6: WidgetSwitchEntity?
+
+    @Parameter(title: "Show All On", default: true)
+    var showAllOn: Bool
+    @Parameter(title: "Show All Off", default: true)
+    var showAllOff: Bool
+
+    init() {}
+
+    var selectedIDs: [String] {
+        var seen = Set<String>()
+        return [switch1, switch2, switch3, switch4, switch5, switch6]
+            .compactMap { $0?.id }
+            .filter { seen.insert($0).inserted }
+    }
+}
+
 enum LightStep: String, AppEnum {
     case brighter, dimmer
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Brightness"
