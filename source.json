@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.63",
+          "buildVersion": "63",
+          "date": "2026-12-17T18:57:22Z",
+          "localizedDescription": "- Hotfix WidgetKit placeholders: restore legacy widget and isolate editable variant (6742b93)\n- docs: record factual changes for build-62 [skip ci] (c8b8d56)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-63/Afterglow-1.0.63-build-63.ipa",
+          "size": 2223884,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.62",
           "buildVersion": "62",
           "date": "2026-12-17T18:09:27Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-26/Afterglow-1.0.26-build-26.ipa",
           "size": 1575967,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.25",
-          "buildVersion": "25",
-          "date": "2026-10-28T05:58:04Z",
-          "localizedDescription": "- Bridge 1.5.4: hold BOOT 8 s to clear app pairings; point Afterglow at it (6044371)\n- Bridge 1.5.3: restart itself if the web/automation task ever freezes (bee9cca)\n- Bridge 1.5.2: screen shows name, IP and version for a minute after boot and when BOOT is pressed (f55d652)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-25/Afterglow-1.0.25-build-25.ipa",
-          "size": 1575963,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.62",
-      "versionDate": "2026-12-17T18:09:27Z",
-      "versionDescription": "- Unblock Afterglow IPA publishing by using supported macOS 15 Intel release runner (9551661)\n- Add native Edit Widget configuration for light selection and All On/Off (8aa9f32)\n- docs: record factual changes for build-60 [skip ci] (b974e17)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-62/Afterglow-1.0.62-build-62.ipa",
-      "size": 2220164,
+      "version": "1.0.63",
+      "versionDate": "2026-12-17T18:57:22Z",
+      "versionDescription": "- Hotfix WidgetKit placeholders: restore legacy widget and isolate editable variant (6742b93)\n- docs: record factual changes for build-62 [skip ci] (c8b8d56)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-63/Afterglow-1.0.63-build-63.ipa",
+      "size": 2223884,
       "appPermissions": {}
     }
   ],
