@@ -1,5 +1,14 @@
 # Changelog
 
+## [build-65] - 2026-12-17
+
+## Verified changes since build-63
+
+- Prevent editable widget timeline crash on duplicate cached device identifiers ([`13e921bf`](https://github.com/soum91/afterglow/commit/13e921bf2b3af8ef4c982091bebad4b057723bc4); `AfterglowWidget/AfterglowWidget.swift`)
+- Fix widget row overflow with compact horizontal switch tiles ([`b0bd1034`](https://github.com/soum91/afterglow/commit/b0bd1034fd5eaacc78ae3c5214fbdd58867fc912); `AfterglowWidget/AfterglowWidget.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-63...build-65)
+
 ## [Unreleased] - 2026-12-17
 
 - Replace overflowing multi-row widget tiles with compact horizontal controls and bounded row heights.
