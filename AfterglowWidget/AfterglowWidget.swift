@@ -314,19 +314,7 @@ struct LightsWidgetView: View {
                 LightButton(snap: shown[1])
             }
         case 3:
-            GeometryReader { geo in
-                let available = max(0, geo.size.height - 7)
-                VStack(spacing: 7) {
-                    HStack(spacing: 7) {
-                        LightButton(snap: shown[0])
-                        LightButton(snap: shown[1])
-                    }
-                    .frame(height: available * 0.58)
-                    WideLightButton(snap: shown[2])
-                        .frame(height: available * 0.42)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            twoColumnGrid(shown)
         default:
             twoColumnGrid(shown)
         }
@@ -336,17 +324,17 @@ struct LightsWidgetView: View {
     private func twoColumnGrid(_ shown: [LightSnap]) -> some View {
         GeometryReader { geo in
             let rowCount = max(1, (shown.count + 1) / 2)
-            let rowHeight = max(30, (geo.size.height - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+            let rowHeight = max(0, (geo.size.height - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             VStack(spacing: 6) {
                 ForEach(0..<rowCount, id: \.self) { row in
                     let first = row * 2
                     HStack(spacing: 7) {
                         if shown.indices.contains(first) {
                             if shown.indices.contains(first + 1) {
-                                LightButton(snap: shown[first])
-                                LightButton(snap: shown[first + 1])
+                                CompactLightButton(snap: shown[first])
+                                CompactLightButton(snap: shown[first + 1])
                             } else {
-                                WideLightButton(snap: shown[first])
+                                CompactLightButton(snap: shown[first])
                             }
                         }
                     }
@@ -486,6 +474,32 @@ struct WideLightButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(snap.name), \(snap.isOn ? "on" : "off"), toggle")
+    }
+}
+
+struct CompactLightButton: View {
+    let snap: LightSnap
+    var body: some View {
+        Button(intent: ToggleLightIntent(light: LightEntity(id: snap.id, name: snap.name))) {
+            HStack(spacing: 5) {
+                Image(systemName: snap.iconName ?? "lightbulb.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(snap.isOn ? snap.tint : .white.opacity(0.7))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(snap.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                    Text(!snap.online ? "Offline" : snap.isOn ? "On" : "Off")
+                        .font(.system(size: 10)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(snap.isOn ? snap.tint.opacity(0.22) : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+            .clipped()
+        }
+        .buttonStyle(.plain)
+        .clipped()
     }
 }
 
