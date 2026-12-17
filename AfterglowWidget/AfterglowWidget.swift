@@ -359,8 +359,11 @@ struct LightsWidgetView: View {
                     }
                 }
                 .buttonStyle(.plain)
-            } else {
-                Button(intent: SetLightPowerIntent(light: .all, on: !entry.globallyAnyOn)) {
+            } else if hasBulkActions {
+                // With only one bulk action configured, lock-screen tapping
+                // always invokes that action rather than silently toggling.
+                let targetOn = entry.showAllOn && (!entry.showAllOff || !entry.globallyAnyOn)
+                Button(intent: SetLightPowerIntent(light: .all, on: targetOn)) {
                     ZStack {
                         AccessoryWidgetBackground()
                         VStack(spacing: 0) {
@@ -371,6 +374,9 @@ struct LightsWidgetView: View {
                     }
                 }
                 .buttonStyle(.plain)
+            } else {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 18, weight: .semibold))
             }
         }
     }
