@@ -115,14 +115,16 @@ struct LightsWidgetView: View {
     let entry: LightsEntry
     @Environment(\.widgetFamily) private var family
 
+    private var hasBulkActions: Bool { entry.showAllOn || entry.showAllOff }
+
     var body: some View {
-        if entry.lights.isEmpty {
+        if entry.allLights.isEmpty {
             if family == .accessoryCircular {
                 Image(systemName: "lightbulb")
                     .font(.system(size: 20, weight: .semibold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if family == .accessoryRectangular {
-                Label("Open Afterglow to load lights", systemImage: "lightbulb")
+                Label("Open Afterglow to load switches", systemImage: "lightbulb")
                     .font(.caption)
             } else {
                 empty
@@ -134,7 +136,8 @@ struct LightsWidgetView: View {
             case .systemLarge: large
             case .accessoryCircular: circular
             case .accessoryRectangular: rectangular
-            case .accessoryInline: Label("\(entry.onCount) light\(entry.onCount == 1 ? "" : "s") on", systemImage: "lightbulb.fill")
+            case .accessoryInline:
+                Label("\(entry.onCount) selected on", systemImage: "lightbulb.fill")
             default: small
             }
         }
@@ -145,49 +148,110 @@ struct LightsWidgetView: View {
             Image(systemName: "lightbulb").font(.title2)
             Spacer()
             Text(!entry.shared ? "Widget can't see Afterglow's data. Reinstall with app extensions kept." :
-                    entry.signedIn ? "Open Afterglow to load your lights." : "Open Afterglow to sign in.")
+                    entry.signedIn ? "Open Afterglow to load your switches." : "Open Afterglow to sign in.")
                 .font(.system(size: 13, weight: .medium))
         }
         .foregroundStyle(.white.opacity(0.8))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
+    private var noSelection: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "square.stack.3d.up").font(.title3)
+            Text(entry.customSelection ? "Selected switches unavailable" : "Choose switches in Edit Widget")
+                .font(.caption2).multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.white.opacity(0.7))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Each bulk action explicitly targets the existing All Lights group,
+    /// never just the visible switch slots (e.g. a power outlet can appear
+    /// in this widget without becoming part of All Lights).
+    private var bulkButtons: some View {
+        HStack(spacing: 6) {
+            if entry.showAllOn {
+                Button(intent: SetLightPowerIntent(light: .all, on: true)) {
+                    Label("All on", systemImage: "lightbulb.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .foregroundStyle(.white)
+                        .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+            }
+            if entry.showAllOff {
+                Button(intent: SetLightPowerIntent(light: .all, on: false)) {
+                    Label("All off", systemImage: "lightbulb.slash")
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .foregroundStyle(.white)
+                        .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(height: 29)
+    }
+
     private var small: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
+        VStack(alignment: .leading, spacing: 5) {
+            if entry.showSwitches && entry.lights.count == 1, let light = entry.lights.first {
+                Button(intent: ToggleLightIntent(light: LightEntity(id: light.id, name: light.name))) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Image(systemName: light.iconName ?? "lightbulb.fill")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(light.isOn ? light.tint : .white.opacity(0.7))
+                        Spacer(minLength: 0)
+                        Text(light.name).font(.system(size: 14, weight: .semibold))
+                            .lineLimit(2)
+                        Text(light.isOn ? "On" : "Off")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+            } else {
                 Image(systemName: entry.anyOn ? "lightbulb.2.fill" : "lightbulb.2")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(entry.anyOn ? entry.glow : .white.opacity(0.6))
-                Spacer()
+                Spacer(minLength: 0)
+                Text(entry.showSwitches ? (entry.anyOn ? "\(entry.onCount) on" : "All off") : "Afterglow")
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(entry.showSwitches ? "\(entry.lights.count) selected" : "Quick controls")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.6))
             }
-            Spacer(minLength: 0)
-            Text(entry.anyOn ? "\(entry.onCount) on" : "All off")
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-            Text("\(entry.lights.count) light\(entry.lights.count == 1 ? "" : "s")")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
-                .padding(.bottom, 8)
-            Button(intent: SetLightPowerIntent(light: .all, on: !entry.anyOn)) {
-                Text(entry.anyOn ? "Turn off" : "Turn on")
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(entry.anyOn ? Color.white : Color.white.opacity(0.14), in: Capsule())
-                    .foregroundStyle(entry.anyOn ? Color.black : .white)
+            if hasBulkActions {
+                bulkButtons
             }
-            .buttonStyle(.plain)
         }
     }
 
-    /// Adaptive medium widget: never allocate an empty fourth device tile.
-    /// Three devices use two normal tiles plus one full-width quick switch.
-    @ViewBuilder
     private var medium: some View {
+        VStack(spacing: 7) {
+            if entry.showSwitches {
+                mediumSwitches
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+            }
+            if hasBulkActions {
+                bulkButtons
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var mediumSwitches: some View {
         let shown = Array(entry.lights.prefix(4))
         switch shown.count {
         case 0:
-            empty
+            noSelection
         case 1:
             LightButton(snap: shown[0])
         case 2:
@@ -210,49 +274,67 @@ struct LightsWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         default:
-            grid(columns: 2, rows: 2)
+            twoColumnGrid(shown)
         }
     }
 
-    private func grid(columns: Int, rows: Int) -> some View {
-        let shown = Array(entry.lights.prefix(columns * rows))
-        return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-            ForEach(0..<rows, id: \.self) { r in
-                GridRow {
-                    ForEach(0..<columns, id: \.self) { c in
-                        let i = r * columns + c
-                        if i < shown.count { LightButton(snap: shown[i]) } else { Color.clear }
+    /// Automatically removes an empty last column for odd device counts.
+    private func twoColumnGrid(_ shown: [LightSnap]) -> some View {
+        GeometryReader { geo in
+            let rowCount = max(1, (shown.count + 1) / 2)
+            let rowHeight = max(30, (geo.size.height - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+            VStack(spacing: 6) {
+                ForEach(0..<rowCount, id: \.self) { row in
+                    let first = row * 2
+                    HStack(spacing: 7) {
+                        if shown.indices.contains(first) {
+                            if shown.indices.contains(first + 1) {
+                                LightButton(snap: shown[first])
+                                LightButton(snap: shown[first + 1])
+                            } else {
+                                WideLightButton(snap: shown[first])
+                            }
+                        }
                     }
+                    .frame(height: rowHeight)
                 }
             }
         }
     }
 
     private var large: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Afterglow").font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                Text("Afterglow")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
                 Spacer()
-                Button(intent: SetLightPowerIntent(light: .all, on: false)) {
-                    Label("All off", systemImage: "lightbulb.slash.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(Color.white.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.white)
+                if entry.showSwitches {
+                    Text("\(entry.onCount)/\(entry.lights.count) on")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.65))
                 }
-                .buttonStyle(.plain)
             }
-            grid(columns: 2, rows: 3)
+            if entry.showSwitches {
+                if entry.lights.isEmpty {
+                    noSelection
+                        .frame(maxHeight: .infinity)
+                } else {
+                    twoColumnGrid(Array(entry.lights.prefix(6)))
+                        .frame(maxHeight: .infinity)
+                }
+            } else {
+                Spacer(minLength: 0)
+            }
             let scenes = Array(SceneStore.load().prefix(3))
             if !scenes.isEmpty {
                 HStack(spacing: 6) {
-                    ForEach(scenes) { s in
-                        Button(intent: RunSceneIntent(scene: SceneEntity(s))) {
-                            Label(s.name, systemImage: s.icon)
+                    ForEach(scenes) { scene in
+                        Button(intent: RunSceneIntent(scene: SceneEntity(scene))) {
+                            Label(scene.name, systemImage: scene.icon)
                                 .font(.system(size: 11, weight: .semibold))
                                 .lineLimit(1)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 7)
+                                .padding(.vertical, 6)
                                 .background(Color.white.opacity(0.1), in: Capsule())
                                 .foregroundStyle(.white)
                         }
@@ -260,27 +342,46 @@ struct LightsWidgetView: View {
                     }
                 }
             }
+            if hasBulkActions {
+                bulkButtons
+            }
         }
     }
 
     private var circular: some View {
-        Button(intent: SetLightPowerIntent(light: .all, on: !entry.anyOn)) {
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: entry.anyOn ? "lightbulb.fill" : "lightbulb").font(.system(size: 18, weight: .semibold))
-                    Text("\(entry.onCount)").font(.system(size: 12, weight: .bold))
+        Group {
+            if entry.showSwitches && entry.lights.count == 1, let light = entry.lights.first {
+                Button(intent: ToggleLightIntent(light: LightEntity(id: light.id, name: light.name))) {
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        Image(systemName: light.iconName ?? "lightbulb.fill")
+                            .font(.system(size: 19, weight: .semibold))
+                    }
                 }
+                .buttonStyle(.plain)
+            } else {
+                Button(intent: SetLightPowerIntent(light: .all, on: !entry.globallyAnyOn)) {
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        VStack(spacing: 0) {
+                            Image(systemName: entry.globallyAnyOn ? "lightbulb.fill" : "lightbulb")
+                                .font(.system(size: 18, weight: .semibold))
+                            Text("\(entry.onCount)").font(.system(size: 12, weight: .bold))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
             }
         }
-        .buttonStyle(.plain)
     }
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(entry.anyOn ? "\(entry.onCount) on" : "All off", systemImage: entry.anyOn ? "lightbulb.fill" : "lightbulb")
+            Label(entry.anyOn ? "\(entry.onCount) selected on" : "Selected off",
+                  systemImage: entry.anyOn ? "lightbulb.fill" : "lightbulb")
                 .font(.headline)
-            Text(entry.lights.filter { ($0.groupedLight ?? true) && $0.isOn }.map(\.name).joined(separator: ", ").ifEmpty("Lights"))
+            Text(entry.lights.filter(\.isOn).map(\.name)
+                .joined(separator: ", ").ifEmpty("Lights"))
                 .font(.caption)
                 .lineLimit(2)
         }
