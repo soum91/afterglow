@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-66] - 2026-12-17
+
+## Verified changes since build-65
+
+- Exclude non-light outlets from default widget only ([`ca332789`](https://github.com/soum91/afterglow/commit/ca332789c66a2a4a2f565a555e76e3fc6565bb5b); `AfterglowWidget/AfterglowWidget.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-65...build-66)
+
 - Default Lights widget displays only devices explicitly included in the lighting group; outlets remain available in the custom picker.
 
 ## [build-65] - 2026-12-17
