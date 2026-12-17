@@ -21,7 +21,10 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15
+    # GitHub ARM macOS-15 runner capacity can indefinitely queue releases.
+    # Use GitHub's supported macOS 15 Intel image, which provides Xcode 16.4
+    # and can still cross-compile arm64 iOS IPA + widget extension.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
