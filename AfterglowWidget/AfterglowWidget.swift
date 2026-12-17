@@ -60,7 +60,7 @@ struct LightsEntry: TimelineEntry {
     static func makeDefault() -> LightsEntry {
         let all = LightStore.snaps()
         return LightsEntry(
-            date: .now, lights: all, allLights: all,
+            date: .now, lights: all.filter { $0.groupedLight == true }, allLights: all,
             signedIn: TokenStore.load() != nil, shared: AppGroup.isShared,
             showSwitches: true, showAllOn: true, showAllOff: true,
             customSelection: false
