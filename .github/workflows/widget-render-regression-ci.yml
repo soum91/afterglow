@@ -1,0 +1,44 @@
+name: Widget rendering regression CI
+on:
+  push:
+    branches: [hotfix/widget-render-recovery-20261217]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate
+        run: xcodegen generate
+      - name: Build iOS application with widgets
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Afterglow.xcodeproj -scheme Afterglow -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee compile.log | grep -E 'error:|BUILD (SUCCEEDED|FAILED)'
+      - name: Validate compatibility and widget container
+        shell: bash
+        run: |
+          set -euo pipefail
+          WIDGET=AfterglowWidget/AfterglowWidget.swift
+          grep -F 'StaticConfiguration(kind: "AfterglowLights", provider: LegacyLightsProvider())' "$WIDGET"
+          grep -F 'AppIntentConfiguration(kind: "AfterglowLightsCustomV1"' "$WIDGET"
+          grep -F 'EditableLightsWidget()' "$WIDGET"
+          test -d build/Build/Products/Release-iphoneos/Afterglow.app/PlugIns/AfterglowWidget.appex
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("AfterglowWidget/AfterglowWidget.swift").read_text()
+          p=s[s.index("struct LightsProvider: AppIntentTimelineProvider"):s.index("// MARK: - Widget")]
+          assert "await Lights.refresh()" not in p, "Widget timeline still awaiting network"
+          p=s[s.index("struct LegacyLightsProvider: TimelineProvider"):s.index("struct LightsWidget: Widget")]
+          assert "await " not in p and "LightsEntry.makeDefault()" in p
+          print("Static legacy and editable custom widget types verified; timeline callbacks are network-free.")
+          PY
+      - name: Errors
+        if: failure()
+        run: grep -n -C 4 'error:' compile.log | tail -n 100 || true
