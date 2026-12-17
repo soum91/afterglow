@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] - 2026-12-17
+
+- Make the main Lights Home Screen and Smart Stack widget natively editable through iOS **Edit Widget** using WidgetKit App Intent configuration.
+- Select up to six individual lights, wall switches or outlets in an explicit display order; each widget instance retains its own configuration without changing the global Home tab.
+- Independently enable or disable **All On**, **All Off**, and display of individual switches; the bulk actions continue targeting only the user's All Lights group, never non-light power strips merely shown in the widget.
+- Keep automatic device selection when no custom slots are set; avoid replacing missing or deleted selected devices with unrelated switches.
+- Adapt layouts for small, medium and large widgets, preserving individual tappable controls, existing scene buttons and the compact three-device layout.
+
 ## [build-60] - 2026-12-06
 
 ## Verified changes since build-58
