@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.66",
+          "buildVersion": "66",
+          "date": "2026-12-17T20:31:24Z",
+          "localizedDescription": "- Exclude non-light outlets from default widget only (ca33278)\n- Document default widget lighting-only filter (8b9934e)\n- docs: record factual changes for build-65 [skip ci] (3b2f119)\n- Document widget layout and timeline crash fixes (9dd125a)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-66/Afterglow-1.0.66-build-66.ipa",
+          "size": 2220469,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.65",
           "buildVersion": "65",
           "date": "2026-12-17T19:22:11Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-28/Afterglow-1.0.28-build-28.ipa",
           "size": 1605083,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.27",
-          "buildVersion": "27",
-          "date": "2026-10-29T02:58:19Z",
-          "localizedDescription": "- Add a smart switch or plug as a light (b187e9e)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-27/Afterglow-1.0.27-build-27.ipa",
-          "size": 1597144,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.65",
-      "versionDate": "2026-12-17T19:22:11Z",
-      "versionDescription": "- Prevent editable widget timeline crash on duplicate cached device identifiers (13e921b)\n- Fix widget row overflow with compact horizontal switch tiles (b0bd103)\n- docs: record factual changes for build-63 [skip ci] (20dbf11)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-65/Afterglow-1.0.65-build-65.ipa",
-      "size": 2218410,
+      "version": "1.0.66",
+      "versionDate": "2026-12-17T20:31:24Z",
+      "versionDescription": "- Exclude non-light outlets from default widget only (ca33278)\n- Document default widget lighting-only filter (8b9934e)\n- docs: record factual changes for build-65 [skip ci] (3b2f119)\n- Document widget layout and timeline crash fixes (9dd125a)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-66/Afterglow-1.0.66-build-66.ipa",
+      "size": 2220469,
       "appPermissions": {}
     }
   ],
