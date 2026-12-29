@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-68] - 2026-12-29
+
+## Verified changes since build-67
+
+- Scenes: 'Only when I'm in my room' Wi-Fi signal trigger with calibration, and 'Only when it's dark outside' condition ([`9f7ca2f5`](https://github.com/soum91/afterglow/commit/9f7ca2f5483f4f5d1d74e44c0a8d395aad764b05); `Afterglow/App/Bridge.swift`, `Afterglow/App/Geo.swift`, `Afterglow/App/SceneConditions.swift`, and 5 more)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-67...build-68)
+
 ## [build-67] - 2026-12-29
 
 ## Verified changes since build-66
