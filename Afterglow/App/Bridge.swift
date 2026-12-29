@@ -231,10 +231,19 @@ enum BridgeAPI {
             item["actions"] = deviceActions
             return item
         }
+        // Arrive/leave scenes also run on the bridge from Wi-Fi: it asks the router whether this phone is
+        // connected (firmware 1.11.25+, router set up in Keystone). A failsafe next to the phone's geofence.
+        var wifiScenes: [[String: Any]] = []
+        for scene in scenes where scene.hasLocationTrigger {
+            let deviceActions = actions(scene.id, fallbackOff: false)
+            guard !deviceActions.isEmpty else { continue }
+            if scene.onArrive == true { wifiScenes.append(["id": scene.id + "-wa", "name": scene.name, "event": "wifiArrive", "actions": deviceActions]) }
+            if scene.onLeave == true { wifiScenes.append(["id": scene.id + "-wl", "name": scene.name, "event": "wifiLeave", "actions": deviceActions]) }
+        }
         return [
             "utcOffset": TimeZone.current.secondsFromGMT(),
             "weather": home.map { ["lat": $0.lat, "lon": $0.lon] } ?? [:],
-            "sceneRules": scheduledScenes,
+            "sceneRules": scheduledScenes + wifiScenes,
             "lights": ls,
             "tv": ["ip": tv.host, "psk": tv.psk, "name": tv.name.isEmpty ? "TV" : tv.name,
                    "inputs": (tv.inputs ?? []).map { ["uri": $0.uri, "name": $0.name] }],

@@ -159,7 +159,7 @@ struct SceneEditor: View {
                 } header: {
                     Text("Run automatically")
                 } footer: {
-                    Text("Choose Home or a map location. Geofencing needs Always location access. Time, solar and weather rules run on a paired Keystone bridge; Shortcuts remains an alternative without one.")
+                    Text("Two triggers run together. Location: needs Always location access; iOS can't reliably tell distances under about 100 m. Wi-Fi: the Keystone bridge asks your router whether this phone is connected, so arriving fires as soon as the phone joins your Wi-Fi and leaving fires 3 minutes after it drops off, even with the phone asleep. Wi-Fi needs the router set up in Keystone and a fixed private Wi-Fi address on this network (Settings › Wi-Fi › ⓘ › Private Wi-Fi Address: Fixed).")
                 }
 
                 Section {
@@ -274,6 +274,8 @@ struct SceneTriggerLocationRows: View {
                     point.radius = newRadius
                     location = point
                 })) {
+                Text("50 m (Wi-Fi recommended)").tag(50.0)
+                Text("100 m").tag(100.0)
                 Text("150 m").tag(150.0)
                 Text("300 m").tag(300.0)
                 Text("500 m").tag(500.0)
@@ -327,7 +329,9 @@ struct HomeLocationRows: View {
         Picker("Trigger distance", selection: Binding(
             get: { geo.home?.radius ?? radius },
             set: { r in radius = r; geo.setRadius(r) })) {
-            Text("150 m").tag(150.0)
+            Text("50 m (Wi-Fi recommended)").tag(50.0)
+                Text("100 m").tag(100.0)
+                Text("150 m").tag(150.0)
             Text("300 m").tag(300.0)
             Text("500 m").tag(500.0)
             Text("1 km").tag(1000.0)
