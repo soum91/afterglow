@@ -1,5 +1,14 @@
 # Changelog
 
+## [build-70] - 2026-12-29
+
+## Verified changes since build-68
+
+- Scenes: room signal reading tolerates a busy bridge instead of flashing 'Bridge not reachable' ([`a79fd398`](https://github.com/soum91/afterglow/commit/a79fd39803c83ced43e8540e51861e5a0b820e44); `Afterglow/Views/RoomSignalRows.swift`)
+- Scenes: 'My room, ~15 ft (Wi-Fi)' is now a choice in the trigger range picker instead of a separate toggle; GPS rows hide when it's chosen ([`380a5282`](https://github.com/soum91/afterglow/commit/380a52826ae919dc67149e39ce04c080ebc680ef); `Afterglow/Views/RoomSignalRows.swift`, `Afterglow/Views/ScenesViews.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-68...build-70)
+
 ## [build-68] - 2026-12-29
 
 ## Verified changes since build-67
