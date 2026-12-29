@@ -5,6 +5,7 @@ struct RoomSignalRows: View {
     @Binding var signal: Int?
     @State private var live: BridgeInfo.Presence?
     @State private var problem: String?
+    @State private var misses = 0
 
     private var liveText: String {
         if let problem { return problem }
@@ -18,8 +19,12 @@ struct RoomSignalRows: View {
 
     private func read() async {
         guard BridgeConfig.stored.isSet else { problem = "Set up Keystone first"; return }
-        do { live = try await BridgeAPI.info().presence; problem = nil }
-        catch { problem = "Bridge not reachable" }
+        do { live = try await BridgeAPI.info().presence; problem = nil; misses = 0 }
+        catch {
+            // The bridge can be busy for a moment (router or light polling); only complain if it keeps missing.
+            misses += 1
+            if misses >= 3 || live == nil { problem = misses >= 3 ? "Bridge not answering" : "Checking…" }
+        }
     }
 
     var body: some View {
