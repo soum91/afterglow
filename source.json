@@ -20,6 +20,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.68",
+          "buildVersion": "68",
+          "date": "2026-12-29T04:53:48Z",
+          "localizedDescription": "- Scenes: 'Only when I'm in my room' Wi-Fi signal trigger with calibration, and 'Only when it's dark outside' condition (9f7ca2f)\n- docs: record factual changes for build-67 [skip ci] (1ae4bea)",
+          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-68/Afterglow-1.0.68-build-68.ipa",
+          "size": 2240910,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.67",
           "buildVersion": "67",
           "date": "2026-12-29T04:32:17Z",
@@ -234,22 +243,13 @@
           "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-30/Afterglow-1.0.30-build-30.ipa",
           "size": 1715654,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.29",
-          "buildVersion": "29",
-          "date": "2026-11-06T03:48:30Z",
-          "localizedDescription": "- Allow clearing Home and choosing per-scene map geofences (49a8aba)",
-          "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-29/Afterglow-1.0.29-build-29.ipa",
-          "size": 1638104,
-          "minOSVersion": "18.0"
         }
       ],
-      "version": "1.0.67",
-      "versionDate": "2026-12-29T04:32:17Z",
-      "versionDescription": "- Scenes: Wi-Fi arrive/leave failsafe on the bridge; 50 m and 100 m distances (98e5ba5)\n- docs: record factual changes for build-66 [skip ci] (72e5a21)",
-      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-67/Afterglow-1.0.67-build-67.ipa",
-      "size": 2220093,
+      "version": "1.0.68",
+      "versionDate": "2026-12-29T04:53:48Z",
+      "versionDescription": "- Scenes: 'Only when I'm in my room' Wi-Fi signal trigger with calibration, and 'Only when it's dark outside' condition (9f7ca2f)\n- docs: record factual changes for build-67 [skip ci] (1ae4bea)",
+      "downloadURL": "https://github.com/soum91/afterglow/releases/download/build-68/Afterglow-1.0.68-build-68.ipa",
+      "size": 2240910,
       "appPermissions": {}
     }
   ],
