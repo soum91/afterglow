@@ -156,13 +156,12 @@ struct SceneEditor: View {
                         get: { scene.onLeave == true },
                         set: { scene.onLeave = $0 ? true : nil; if $0 { geo.requestAccess() } }))
                     if scene.hasLocationTrigger {
-                        SceneTriggerLocationRows(location: $scene.triggerLocation)
-                        RoomSignalRows(signal: $scene.roomSignal)
+                        SceneTriggerLocationRows(location: $scene.triggerLocation, roomSignal: $scene.roomSignal)
                     }
                 } header: {
                     Text("Run automatically")
                 } footer: {
-                    Text("Two triggers run together. Location: needs Always location access; iOS can't reliably tell distances under about 100 m. Wi-Fi: the Keystone bridge asks your router whether this phone is connected, so arriving fires as soon as the phone joins your Wi-Fi and leaving fires 3 minutes after it drops off, even with the phone asleep. Wi-Fi needs the router set up in Keystone and a fixed private Wi-Fi address on this network (Settings › Wi-Fi › ⓘ › Private Wi-Fi Address: Fixed). Turn on \"Only when I'm in my room\" if the Wi-Fi reaches places you don't want to count as home; then only the bridge runs this scene, from signal strength, and GPS is ignored.")
+                    Text("Two triggers run together. Location: needs Always location access; iOS can't reliably tell distances under about 100 m. Wi-Fi: the Keystone bridge asks your router whether this phone is connected, so arriving fires as soon as the phone joins your Wi-Fi and leaving fires 3 minutes after it drops off, even with the phone asleep. Wi-Fi needs the router set up in Keystone and a fixed private Wi-Fi address on this network (Settings › Wi-Fi › ⓘ › Private Wi-Fi Address: Fixed). Trigger range \"My room\" uses the phone's Wi-Fi signal at the router instead of GPS, for short range like entering your room; GPS is ignored for that scene.")
                 }
 
                 Section {
@@ -262,10 +261,25 @@ struct StateEditor: View {
 
 struct SceneTriggerLocationRows: View {
     @Binding var location: SceneLocation?
+    @Binding var roomSignal: Int?
     @ObservedObject private var geo = Geo.shared
     @State private var showingMap = false
 
     var body: some View {
+        Picker("Trigger range", selection: Binding(
+            get: { roomSignal != nil },
+            set: { room in roomSignal = room ? (roomSignal ?? -55) : nil })) {
+            Text("My room, ~15 ft (Wi-Fi)").tag(true)
+            Text("GPS distance (50 m and up)").tag(false)
+        }
+        if roomSignal != nil {
+            RoomSignalRows(signal: $roomSignal)
+        } else {
+            gpsRows
+        }
+    }
+
+    @ViewBuilder private var gpsRows: some View {
         if let custom = location {
             LabeledContent("Trigger location", value: "Map pin")
             Text(String(format: "%.4f, %.4f", custom.lat, custom.lon))

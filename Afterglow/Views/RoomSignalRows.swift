@@ -23,19 +23,15 @@ struct RoomSignalRows: View {
     }
 
     var body: some View {
-        Toggle("Only when I'm in my room", isOn: Binding(
-            get: { signal != nil },
-            set: { on in signal = on ? (signal ?? live?.signal.map { $0 - 4 } ?? -60) : nil }))
-            .task(id: signal != nil) {
-                guard signal != nil else { return }
-                while !Task.isCancelled {
-                    await read()
-                    try? await Task.sleep(for: .seconds(4))
-                }
-            }
         if let s = signal {
             Stepper("Signal \(s) dBm or stronger", value: Binding(get: { s }, set: { signal = $0 }), in: -90 ... -30)
             LabeledContent("Router hears this phone at", value: liveText)
+                .task {
+                    while !Task.isCancelled {
+                        await read()
+                        try? await Task.sleep(for: .seconds(4))
+                    }
+                }
             Button {
                 if let now = live?.signal { signal = max(-90, min(-30, now - 4)) }
             } label: {
