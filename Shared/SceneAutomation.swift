@@ -50,12 +50,14 @@ struct SceneAutomation: Codable, Hashable {
     var condition: AutomationConditionKind = .none
     var conditionTemperatureC = 25.0
     var fadeSeconds = 0
+    /// Only run when it's actually dark outside: sun about set, or up to ~40 minutes earlier under heavy cloud.
+    var onlyWhenDark: Bool? = nil
 
     func bridgePayload(id: String) -> [String: Any] {
         ["id": id, "event": event.rawValue, "at": minuteOfDay, "offset": solarOffsetMinutes,
          "threshold": temperatureC, "cloud": cloudThreshold,
          "window": timeWindow, "from": windowStart, "to": windowEnd,
          "onlyCloudy": onlyIfCloudy, "condition": condition.rawValue,
-         "conditionTemp": conditionTemperatureC, "fade": fadeSeconds]
+         "conditionTemp": conditionTemperatureC, "fade": fadeSeconds, "dark": onlyWhenDark == true]
     }
 }

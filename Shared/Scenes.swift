@@ -20,6 +20,9 @@ struct LightScene: Codable, Identifiable, Hashable {
     var onArrive: Bool? = nil
     var onLeave: Bool? = nil
     var triggerLocation: SceneLocation? = nil
+    /// Room-level Wi-Fi trigger: the bridge treats the phone as "in the room" when the router hears it at
+    /// this signal (dBm) or stronger. nil = arrive on joining the Wi-Fi at all.
+    var roomSignal: Int? = nil
     var automation: SceneAutomation? = nil
     var lastRun: Date? = nil
 

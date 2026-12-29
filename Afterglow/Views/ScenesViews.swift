@@ -155,11 +155,14 @@ struct SceneEditor: View {
                     Toggle("When I leave", isOn: Binding(
                         get: { scene.onLeave == true },
                         set: { scene.onLeave = $0 ? true : nil; if $0 { geo.requestAccess() } }))
-                    if scene.hasLocationTrigger { SceneTriggerLocationRows(location: $scene.triggerLocation) }
+                    if scene.hasLocationTrigger {
+                        SceneTriggerLocationRows(location: $scene.triggerLocation)
+                        RoomSignalRows(signal: $scene.roomSignal)
+                    }
                 } header: {
                     Text("Run automatically")
                 } footer: {
-                    Text("Two triggers run together. Location: needs Always location access; iOS can't reliably tell distances under about 100 m. Wi-Fi: the Keystone bridge asks your router whether this phone is connected, so arriving fires as soon as the phone joins your Wi-Fi and leaving fires 3 minutes after it drops off, even with the phone asleep. Wi-Fi needs the router set up in Keystone and a fixed private Wi-Fi address on this network (Settings › Wi-Fi › ⓘ › Private Wi-Fi Address: Fixed).")
+                    Text("Two triggers run together. Location: needs Always location access; iOS can't reliably tell distances under about 100 m. Wi-Fi: the Keystone bridge asks your router whether this phone is connected, so arriving fires as soon as the phone joins your Wi-Fi and leaving fires 3 minutes after it drops off, even with the phone asleep. Wi-Fi needs the router set up in Keystone and a fixed private Wi-Fi address on this network (Settings › Wi-Fi › ⓘ › Private Wi-Fi Address: Fixed). Turn on \"Only when I'm in my room\" if the Wi-Fi reaches places you don't want to count as home; then only the bridge runs this scene, from signal strength, and GPS is ignored.")
                 }
 
                 Section {

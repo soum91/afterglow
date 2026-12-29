@@ -63,6 +63,12 @@ struct BridgeInfo: Decodable {
     var govee: Govee?
     var tvTile: TVTile?
     var strip: Strip?
+    var presence: Presence?
+
+    struct Presence: Decodable {
+        var phone: String?; var state: String?; var signal: Int?; var heardMs: Int?
+        var room: Bool?; var sun: Double?; var dark: Bool?; var error: String?
+    }
 
     struct Strip: Decodable {
         struct Outlet: Decodable { var name: String; var dp: String; var on: Bool? }
@@ -237,8 +243,15 @@ enum BridgeAPI {
         for scene in scenes where scene.hasLocationTrigger {
             let deviceActions = actions(scene.id, fallbackOff: false)
             guard !deviceActions.isEmpty else { continue }
-            if scene.onArrive == true { wifiScenes.append(["id": scene.id + "-wa", "name": scene.name, "event": "wifiArrive", "actions": deviceActions]) }
-            if scene.onLeave == true { wifiScenes.append(["id": scene.id + "-wl", "name": scene.name, "event": "wifiLeave", "actions": deviceActions]) }
+            // Carry the scene's conditions (dark, time window, cloud, temperature) to the bridge too.
+            func rule(_ suffix: String, _ event: String) -> [String: Any] {
+                var r = scene.automation?.bridgePayload(id: scene.id + suffix) ?? [:]
+                r["id"] = scene.id + suffix; r["name"] = scene.name; r["event"] = event; r["actions"] = deviceActions
+                if let s = scene.roomSignal { r["minSignal"] = s }
+                return r
+            }
+            if scene.onArrive == true { wifiScenes.append(rule("-wa", "wifiArrive")) }
+            if scene.onLeave == true { wifiScenes.append(rule("-wl", "wifiLeave")) }
         }
         return [
             "utcOffset": TimeZone.current.secondsFromGMT(),

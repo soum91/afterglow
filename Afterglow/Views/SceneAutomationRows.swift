@@ -12,7 +12,7 @@ struct SceneAutomationRows: View {
         var item = automation ?? SceneAutomation()
         edit(&item)
         automation = item.event == .none && item.fadeSeconds == 0 && !item.timeWindow &&
-            !item.onlyIfCloudy && item.condition == .none ? nil : item
+            !item.onlyIfCloudy && item.condition == .none && item.onlyWhenDark != true ? nil : item
     }
 
     private func intBinding(_ keyPath: WritableKeyPath<SceneAutomation, Int>) -> Binding<Int> {
@@ -80,6 +80,14 @@ struct SceneAutomationRows: View {
                 DatePicker("Until", selection: timeBinding(\.windowEnd), displayedComponents: .hourAndMinute)
             }
 
+            Toggle("Only when it's dark outside", isOn: Binding(
+                get: { (self.automation ?? SceneAutomation()).onlyWhenDark == true },
+                set: { on in updated { $0.onlyWhenDark = on ? true : nil } }))
+            if current.onlyWhenDark == true {
+                Text("Uses the real sun position at Home: after sunset, or up to about 40 minutes earlier when it's heavily overcast. Not a fixed time.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             if current.event != .cloudy {
                 Toggle("Only when cloudy", isOn: boolBinding(\.onlyIfCloudy))
                 if current.onlyIfCloudy {
@@ -100,7 +108,7 @@ struct SceneAutomationRows: View {
             }
 
             if geo.home == nil && (current.event.isSolar || current.event.needsWeather ||
-                                  current.onlyIfCloudy || current.condition == .outsideAbove || current.condition == .outsideBelow) {
+                                  current.onlyIfCloudy || current.onlyWhenDark == true || current.condition == .outsideAbove || current.condition == .outsideBelow) {
                 Label("Set Home in Settings for solar and outdoor weather rules.", systemImage: "exclamationmark.triangle")
                     .font(.footnote).foregroundStyle(.orange)
             }

@@ -164,6 +164,8 @@ final class Geo: NSObject, ObservableObject, CLLocationManagerDelegate {
     private func fire(arrive: Bool, regionID: String) {
         let scenes = SceneStore.load().filter { scene in
             guard (arrive ? scene.onArrive : scene.onLeave) == true else { return false }
+            // Room-level scenes are run by the bridge from Wi-Fi signal; GPS would fire streets early.
+            if scene.roomSignal != nil && BridgeConfig.stored.isSet { return false }
             return scene.triggerLocation == nil
                 ? home != nil && regionID == homeRegionID
                 : regionID == sceneRegionPrefix + scene.id
