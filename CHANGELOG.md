@@ -1,5 +1,13 @@
 # Changelog
 
+## [build-67] - 2026-12-29
+
+## Verified changes since build-66
+
+- Scenes: Wi-Fi arrive/leave failsafe on the bridge; 50 m and 100 m distances ([`98e5ba52`](https://github.com/soum91/afterglow/commit/98e5ba52bf5a7feaf21d94b1df6b5061a772ca24); `Afterglow/App/Bridge.swift`, `Afterglow/Views/ScenesViews.swift`)
+
+[Inspect exact code changes](https://github.com/soum91/afterglow/compare/build-66...build-67)
+
 ## [build-66] - 2026-12-17
 
 ## Verified changes since build-65
